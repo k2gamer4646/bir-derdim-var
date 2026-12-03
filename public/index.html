@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Bir Derdim Var — Anonim Sohbet (18+)</title>
+<meta name="description" content="Türkiye için gerçek, anonim, rastgele yazılı sohbet. 18+, kayıtsız, ilgi alanına göre eşleşme. Bot yok.">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="logo">💬 Bir <span>Derdim</span> Var</div>
+    <div class="online" id="onlineBadge" title="Şu an çevrimiçi kişi sayısı">● <span id="onlineCount">0</span> çevrimiçi</div>
+  </header>
+
+  <!-- 18+ KAPISI -->
+  <section id="screen-gate" class="screen active">
+    <div class="card gate-card">
+      <div class="gate-age">18+</div>
+      <h1>Bir Derdim Var</h1>
+      <p class="subtitle">Anonim, rastgele sohbet. Dertleş, eğlen, tanış.</p>
+      <p class="warn">Bu uygulama yalnızca 18 yaş ve üzeri içindir. Kayıt yok, gerçek adın istenmez. Karşındaki kişi gerçek bir insandır — bot yoktur. Kimse çevrimiçi değilse beklemen gerekir, sana bot uydurulmaz.</p>
+
+      <div class="gate-field">
+        <label class="label" for="birthDate">Doğum tarihin</label>
+        <input id="birthDate" type="date" autocomplete="off">
+        <p class="hint">18 yaşından büyük olduğunu doğrulamak için sorulur. Doğum tarihin sunucuya gönderilmez, yalnızca tarayıcında kontrol edilir.</p>
+      </div>
+
+      <label class="check-row"><input type="checkbox" id="checkAge"><span>18 yaşından büyüğüm.</span></label>
+      <label class="check-row"><input type="checkbox" id="checkTerms"><span><a href="/legal/kullanim-kosullari.html" target="_blank" rel="noopener">Kullanım Koşulları</a>'nı ve <a href="/legal/gizlilik-politikasi.html" target="_blank" rel="noopener">Gizlilik Politikası</a>'nı okudum ve kabul ediyorum.</span></label>
+      <label class="check-row"><input type="checkbox" id="checkKvkk"><span><a href="/legal/kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum.</span></label>
+
+      <p class="error hidden" id="gateError"></p>
+      <button class="btn primary big" id="btnAdult">Onayla ve devam et</button>
+      <button class="btn ghost big" id="btnMinor">18 yaşından küçüğüm</button>
+      <p class="minor-msg hidden" id="minorMsg">Üzgünüz, bu uygulama 18 yaş altına kapalıdır.</p>
+      <p class="fineprint">Devam ederek 18 yaşından büyük olduğunu onaylamış olursun. Küfür filtresi yoktur; rahatsız eden kişiyi şikayet edebilir ve engelleyebilirsin. Kurallar için <a href="/legal/topluluk-kurallari.html" target="_blank" rel="noopener">Topluluk Kuralları</a>'na bak.</p>
+    </div>
+  </section>
+
+  <!-- LOBİ: rumuz + mod + ilgi -->
+  <section id="screen-lobby" class="screen">
+    <div class="card">
+      <h2>Önce seni tanıyalım — ama kimliğini değil</h2>
+      <p class="hint">Gerçek adını yazma. Rumuzun herkese böyle görünür.</p>
+
+      <label class="label" for="nickname">Rumuzun</label>
+      <div class="nick-row">
+        <input id="nickname" type="text" maxlength="20" placeholder="ör. GeceKuşu" autocomplete="off">
+        <button class="btn pink" id="btnDice" type="button" title="Rastgele rumuz">🎲</button>
+      </div>
+
+      <label class="label">Bugün ne istiyorsun?</label>
+      <div class="modes">
+        <button class="mode-btn active" data-mode="dertlesmek" type="button">🫂 Dertleşmek</button>
+        <button class="mode-btn" data-mode="eglenmek" type="button">😄 Eğlenmek</button>
+        <button class="mode-btn" data-mode="flort" type="button">💗 Flört</button>
+      </div>
+
+      <label class="label">İlgi alanların <span class="muted">(en az 1, en fazla 5)</span></label>
+      <div class="interests" id="interests"></div>
+
+      <p class="error hidden" id="lobbyError"></p>
+      <button class="btn primary big" id="btnStart">Eşleşmeye Başla</button>
+      <p class="hint center">Yaş, şehir ve cinsiyet sorulmaz. Eşleşme önce aynı mod + ortak ilgi alanına göre yapılır; 20 saniyede bulunamazsa kural gevşetilir. Bot asla eşleşmez.</p>
+    </div>
+  </section>
+
+  <!-- ARANIYOR -->
+  <section id="screen-searching" class="screen">
+    <div class="card center">
+      <div class="spinner"></div>
+      <h2>Sana uygun biri aranıyor…</h2>
+      <p id="searchInfo">Sıradasın. Gerçek biri gelince bağlanacaksın.</p>
+      <div class="search-tags" id="searchTags"></div>
+      <div class="search-stats">
+        <div>🟢 Çevrimiçi: <b id="searchOnline">0</b></div>
+        <div>🔍 Sırada bekleyen: <b id="searchQueue">0</b></div>
+        <div>⏱ Bekleme: <b id="searchWait">0 sn</b></div>
+      </div>
+      <p class="honest">Kimse yoksa biraz beklemen gerekebilir. Burada bot yok — beklemek, sahte biriyle konuşmaktan iyidir.</p>
+      <button class="btn ghost big" id="btnCancelSearch">Vazgeç</button>
+    </div>
+  </section>
+
+  <!-- SOHBET -->
+  <section id="screen-chat" class="screen chat-screen">
+    <div class="chat-header">
+      <div>
+        <div class="partner" id="partnerName">—</div>
+        <div class="partner-sub" id="partnerSub">—</div>
+      </div>
+      <div class="chat-actions">
+        <button class="btn small" id="btnNext" type="button">🔀 Yeni Kişi</button>
+        <button class="btn small warn-btn" id="btnReport" type="button">⚠ Şikayet</button>
+        <button class="btn small danger" id="btnBlock" type="button">🚫 Engelle</button>
+        <button class="btn small ghost" id="btnLeave" type="button">Ayrıl</button>
+      </div>
+    </div>
+    <div class="common" id="commonBar"></div>
+
+    <div class="messages" id="messages"></div>
+    <div class="typing hidden" id="typingIndicator">Karşındaki yazıyor…</div>
+
+    <div class="emoji-panel hidden" id="emojiPanel"></div>
+
+    <div class="composer">
+      <button class="btn icon-btn" id="btnEmoji" type="button" title="Emoji">😊</button>
+      <button class="btn icon-btn" id="btnPhoto" type="button" title="Fotoğraf gönder">📷</button>
+      <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+      <input id="msgInput" type="text" maxlength="1000" placeholder="İçini dök…" autocomplete="off">
+      <button class="btn primary" id="btnSend" type="button">Gönder</button>
+    </div>
+    <p class="photo-note">Fotoğraf göndermek için 📷 simgesine dokun. Fotoğraflar karşı tarafa gerçek dosya olarak gider.</p>
+  </section>
+
+  <!-- ŞİKAYET MODALI -->
+  <div class="modal hidden" id="reportModal">
+    <div class="modal-card">
+      <h3>Şikayet Et</h3>
+      <p>Bu kişiyi neden şikayet ediyorsun? Şikayet edince sohbet biter.</p>
+      <select id="reportReason">
+        <option value="taciz">Taciz / rahatsız edici davranış</option>
+        <option value="spam">Spam / reklam</option>
+        <option value="sahte">Sahte / dolandırıcılık şüphesi</option>
+        <option value="uygunsuz-foto">Uygunsuz fotoğraf</option>
+        <option value="diger">Diğer</option>
+      </select>
+      <div class="modal-actions">
+        <button class="btn danger" id="btnSendReport" type="button">Şikayet Et ve Bitir</button>
+        <button class="btn ghost" id="btnCancelReport" type="button">Vazgeç</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <span>Bir Derdim Var • 18+ • Anonim • Bot yok — kimse çevrimiçi değilse sahte kişi uydurulmaz.</span>
+    <span class="footer-links"><a href="/legal/kullanim-kosullari.html">Kullanım Koşulları</a> • <a href="/legal/gizlilik-politikasi.html">Gizlilik Politikası</a> • <a href="/legal/kvkk.html">KVKK Aydınlatma Metni</a> • <a href="/legal/cerez-politikasi.html">Çerez Politikası</a> • <a href="/legal/topluluk-kurallari.html">Topluluk Kuralları</a></span>
+    <span>Şikâyet / İletişim: zottirik100746@gmail.com — sohbetteki ⚠ Şikâyet butonunu da kullanabilirsin.</span>
+    <span id="footerStats"></span>
+  </footer>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

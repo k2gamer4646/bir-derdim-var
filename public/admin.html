@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Yönetici Paneli — Bir Derdim Var</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .room-item{display:flex;justify-content:space-between;gap:10px;align-items:center;background:#111114;border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:8px 0;cursor:pointer;text-align:left;width:100%;color:var(--text);font-size:14px}
+  .room-item:hover{border-color:var(--pink)}
+  .room-item .r-meta{color:var(--muted);font-size:12px;margin-top:3px}
+  .admin-msg{max-width:100%;padding:10px 13px;border-radius:12px;line-height:1.45;font-size:14px;background:var(--card2);margin:8px 0;word-wrap:break-word}
+  .admin-msg .meta{display:block;font-size:11px;color:var(--muted);margin-bottom:4px}
+  .admin-msg img{max-width:280px;width:100%;border-radius:10px;display:block;margin-top:6px;cursor:pointer}
+  .admin-msg .photo-link{font-size:12px;color:var(--pink-soft);word-break:break-all}
+  input[type=password]{width:100%;background:#111114;border:1px solid var(--border);color:var(--text);border-radius:12px;padding:13px 14px;font-size:16px;outline:none}
+  input[type=password]:focus{border-color:var(--pink)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="logo" href="/" style="text-decoration:none;color:inherit">💬 Bir <span>Derdim</span> Var</a>
+    <div class="online">Yönetici Paneli</div>
+  </header>
+
+  <!-- GİRİŞ -->
+  <section id="loginBox" class="card">
+    <h2>Yönetici girişi</h2>
+    <p class="hint">Bu sayfa yalnızca işletici içindir. Şifre, sunucudaki <code>ADMIN_PASSWORD</code> ortam değişkenidir. Şifreyi kimseyle paylaşmayın.</p>
+    <label class="label" for="adminPass">Yönetici şifresi</label>
+    <input id="adminPass" type="password" autocomplete="current-password" placeholder="••••••••">
+    <p class="error hidden" id="loginError"></p>
+    <button class="btn primary big" id="btnLogin">Giriş yap</button>
+    <p class="fineprint">Giriş sonrası verilen jeton 8 saat geçerlidir ve yalnızca bu sekmede tutulur.</p>
+  </section>
+
+  <!-- ODALAR -->
+  <section id="roomsBox" class="card hidden">
+    <h2>Sohbet odaları</h2>
+    <p class="hint">Mesaj ve fotoğraf geçmişi, moderasyon ve şikâyet incelemesi içindir. İçerikler gerçek kimlik bilgisi içermez; yalnızca rumuz, oda kimliği, zaman ve içerik görülür.</p>
+    <button class="btn small" id="btnRefresh">↻ Yenile</button>
+    <button class="btn ghost small" id="btnLogout">Çıkış</button>
+    <div id="roomList" style="margin-top:10px"></div>
+    <p class="hint" id="roomsEmpty" style="margin-top:10px">Henüz kayıtlı sohbet yok.</p>
+  </section>
+
+  <!-- ODA DETAYI -->
+  <section id="roomBox" class="card hidden">
+    <button class="btn ghost small" id="btnBack">← Odalar</button>
+    <h2 id="roomTitle" style="margin-top:12px">Oda</h2>
+    <p class="hint" id="roomMeta"></p>
+    <div id="roomMessages"></div>
+  </section>
+
+  <footer class="footer">
+    <span>Bir Derdim Var • Yönetici Paneli • Bu sayfa arama motorlarına kapalıdır.</span>
+  </footer>
+</div>
+<script>
+(function () {
+  var token = sessionStorage.getItem('bdv-admin-token') || '';
+  var loginBox = document.getElementById('loginBox');
+  var roomsBox = document.getElementById('roomsBox');
+  var roomBox = document.getElementById('roomBox');
+  var loginError = document.getElementById('loginError');
+
+  function headers() { return { 'Content-Type': 'application/json', 'x-admin-token': token }; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function fmtTime(t) { try { return new Date(t).toLocaleString('tr-TR'); } catch (e) { return t || ''; } }
+
+  function show(el) { el.classList.remove('hidden'); }
+  function hide(el) { el.classList.add('hidden'); }
+
+  function showRooms() {
+    hide(loginBox); hide(roomBox); show(roomsBox);
+    loadRooms();
+  }
+  function showLogin() {
+    token = ''; sessionStorage.removeItem('bdv-admin-token');
+    show(loginBox); hide(roomsBox); hide(roomBox);
+  }
+
+  async function loadRooms() {
+    var list = document.getElementById('roomList');
+    var empty = document.getElementById('roomsEmpty');
+    list.innerHTML = '<p class="hint">Yükleniyor…</p>';
+    try {
+      var r = await fetch('/api/admin/rooms', { headers: headers() });
+      if (r.status === 401) { showLogin(); return; }
+      var d = await r.json();
+      list.innerHTML = '';
+      empty.style.display = (d.rooms && d.rooms.length) ? 'none' : 'block';
+      (d.rooms || []).forEach(function (room) {
+        var b = document.createElement('button');
+        b.className = 'room-item';
+        b.innerHTML = '<span><strong>' + esc(room.roomId) + '</strong><span class="r-meta" style="display:block">' +
+          esc((room.participants || []).join(' ↔ ') || '—') + ' • ' + room.count + ' ileti • ' + room.photos + ' fotoğraf</span></span>' +
+          '<span style="color:var(--muted);font-size:12px">' + esc(fmtTime(room.lastAt)) + '</span>';
+        b.onclick = function () { openRoom(room.roomId); };
+        list.appendChild(b);
+      });
+    } catch (e) {
+      list.innerHTML = '<p class="error">Odalar yüklenemedi: ' + esc(e.message) + '</p>';
+    }
+  }
+
+  async function openRoom(roomId) {
+    hide(roomsBox); show(roomBox);
+    document.getElementById('roomTitle').textContent = 'Oda: ' + roomId;
+    var box = document.getElementById('roomMessages');
+    box.innerHTML = '<p class="hint">Yükleniyor…</p>';
+    try {
+      var r = await fetch('/api/admin/rooms/' + encodeURIComponent(roomId), { headers: headers() });
+      if (r.status === 401) { showLogin(); return; }
+      var d = await r.json();
+      var msgs = d.messages || [];
+      document.getElementById('roomMeta').textContent = msgs.length + ' ileti';
+      box.innerHTML = '';
+      if (!msgs.length) { box.innerHTML = '<p class="hint">Bu odada kayıtlı ileti yok.</p>'; return; }
+      msgs.forEach(function (m) {
+        var div = document.createElement('div');
+        div.className = 'admin-msg';
+        var html = '<span class="meta">' + esc(m.from || '—') + ' • ' + esc(fmtTime(m.at)) + ' • ' + esc(m.type === 'photo' ? 'fotoğraf' : 'yazı') + '</span>';
+        if (m.type === 'photo' && m.url) {
+          html += '<a href="' + esc(m.url) + '" target="_blank" rel="noopener"><img src="' + esc(m.url) + '" alt="Gönderilen fotoğraf" loading="lazy"></a>' +
+            '<a class="photo-link" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.url) + '</a>';
+        } else {
+          html += esc(m.text || '');
+        }
+        div.innerHTML = html;
+        box.appendChild(div);
+      });
+    } catch (e) {
+      box.innerHTML = '<p class="error">Oda yüklenemedi: ' + esc(e.message) + '</p>';
+    }
+  }
+
+  document.getElementById('btnLogin').onclick = async function () {
+    var pass = document.getElementById('adminPass').value;
+    loginError.classList.add('hidden');
+    try {
+      var r = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: pass })
+      });
+      var d = await r.json();
+      if (!r.ok || !d.token) { loginError.textContent = (d && d.error) || 'Giriş başarısız.'; loginError.classList.remove('hidden'); return; }
+      token = d.token;
+      sessionStorage.setItem('bdv-admin-token', token);
+      document.getElementById('adminPass').value = '';
+      showRooms();
+    } catch (e) {
+      loginError.textContent = 'Bağlantı hatası: ' + e.message;
+      loginError.classList.remove('hidden');
+    }
+  };
+  document.getElementById('adminPass').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') document.getElementById('btnLogin').click();
+  });
+  document.getElementById('btnRefresh').onclick = loadRooms;
+  document.getElementById('btnLogout').onclick = showLogin;
+  document.getElementById('btnBack').onclick = showRooms;
+
+  if (token) { showRooms(); }
+})();
+</script>
+</body>
+</html>
