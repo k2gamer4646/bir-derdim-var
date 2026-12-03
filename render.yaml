@@ -1,0 +1,21 @@
+# Render Blueprint — Bir Derdim Var
+# Bu dosya sayesinde Render, repo'yu bağlayınca servisi otomatik kurar.
+# Kullanıcı yapması gereken: GitHub'a yükle → Render'da "New → Blueprint" → repo'yu seç.
+services:
+  - type: web
+    name: bir-derdim-var
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MAX_PHOTO_MB
+        value: "5"
+      # Yönetici paneli şifresi: Render rastgele güçlü bir değer üretir.
+      # Değeri Render panosunda (Environment sekmesi) görürsünüz; isterseniz
+      # kendi şifrenizle değiştirin. Bu değeri kimseyle paylaşmayın.
+      - key: ADMIN_PASSWORD
+        generateValue: true
