@@ -23,12 +23,6 @@
       <p class="subtitle">Anonim, rastgele sohbet. Dertleş, eğlen, tanış.</p>
       <p class="warn">Bu uygulama yalnızca 18 yaş ve üzeri içindir. Kayıt yok, gerçek adın istenmez. Karşındaki kişi gerçek bir insandır — bot yoktur. Kimse çevrimiçi değilse beklemen gerekir, sana bot uydurulmaz.</p>
 
-      <div class="gate-field">
-        <label class="label" for="birthDate">Doğum tarihin</label>
-        <input id="birthDate" type="date" autocomplete="off">
-        <p class="hint">18 yaşından büyük olduğunu doğrulamak için sorulur. Doğum tarihin sunucuya gönderilmez, yalnızca tarayıcında kontrol edilir.</p>
-      </div>
-
       <label class="check-row"><input type="checkbox" id="checkAge"><span>18 yaşından büyüğüm.</span></label>
       <label class="check-row"><input type="checkbox" id="checkTerms"><span><a href="/legal/kullanim-kosullari.html" target="_blank" rel="noopener">Kullanım Koşulları</a>'nı ve <a href="/legal/gizlilik-politikasi.html" target="_blank" rel="noopener">Gizlilik Politikası</a>'nı okudum ve kabul ediyorum.</span></label>
       <label class="check-row"><input type="checkbox" id="checkKvkk"><span><a href="/legal/kvkk.html" target="_blank" rel="noopener">KVKK Aydınlatma Metni</a>'ni okudum.</span></label>
@@ -47,11 +41,10 @@
       <h2>Önce seni tanıyalım — ama kimliğini değil</h2>
       <p class="hint">Gerçek adını yazma. Rumuzun herkese böyle görünür.</p>
 
-      <label class="label" for="nickname">Rumuzun</label>
-      <div class="nick-row">
-        <input id="nickname" type="text" maxlength="20" placeholder="ör. GeceKuşu" autocomplete="off">
-        <button class="btn pink" id="btnDice" type="button" title="Rastgele rumuz">🎲</button>
-      </div>
+      <label class="label">Rumuzun</label>
+      <div class="nick-display" id="nicknameDisplay">…</div>
+      <p class="hint">Rumuzun sana otomatik verilir — hayvanlı, rastgele. Değiştirilemez, her girişte yenisi verilir.</p>
+      <p class="online-line">🟢 Şu an çevrimiçi: <b id="lobbyOnline">0</b> kişi</p>
 
       <label class="label">Bugün ne istiyorsun?</label>
       <div class="modes">
@@ -73,7 +66,7 @@
   <section id="screen-searching" class="screen">
     <div class="card center">
       <div class="spinner"></div>
-      <h2>Sana uygun biri aranıyor…</h2>
+      <h2 id="searchTitle">Sana uygun biri aranıyor…</h2>
       <p id="searchInfo">Sıradasın. Gerçek biri gelince bağlanacaksın.</p>
       <div class="search-tags" id="searchTags"></div>
       <div class="search-stats">
@@ -92,6 +85,7 @@
       <div>
         <div class="partner" id="partnerName">—</div>
         <div class="partner-sub" id="partnerSub">—</div>
+        <div class="chat-online">🟢 Çevrimiçi: <b id="chatOnline">0</b> kişi</div>
       </div>
       <div class="chat-actions">
         <button class="btn small" id="btnNext" type="button">🔀 Yeni Kişi</button>

@@ -24,6 +24,9 @@ h2{font-size:22px;margin:0 0 8px}
 .label{display:block;font-weight:700;margin:18px 0 8px;font-size:14px}
 input[type=text],input[type=date],select{width:100%;background:#111114;border:1px solid var(--border);color:var(--text);border-radius:12px;padding:13px 14px;font-size:16px;outline:none}
 input[type=text]:focus,input[type=date]:focus,select:focus{border-color:var(--pink)}
+.nick-display{font-size:26px;font-weight:900;color:var(--pink-soft);background:#2a121f;border:1px solid #5a2340;border-radius:14px;padding:16px 12px;text-align:center;letter-spacing:.2px}
+.online-line{background:#12241a;border:1px solid #1f5c38;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:700;color:#8ff0b3;text-align:center;margin:14px 0 4px}
+.chat-online{color:#8ff0b3;font-size:13px;font-weight:700;margin-top:4px}
 .nick-row{display:flex;gap:8px}
 .nick-row input{flex:1}
 .btn{border:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer;background:var(--card2);color:var(--text)}

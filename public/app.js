@@ -9,8 +9,81 @@ const INTERESTS = [
   'Fotoğraf', 'Teknoloji', 'Araba', 'Moda', 'Astroloji', 'Kahve', 'Doğa', 'Sanat',
 ];
 const EMOJIS = ['😀','😂','🥲','😢','😡','❤️','💔','🫂','🙏','👍','👎','🔥','😴','🤔','😅','🥺','😎','🙄','🤗','💬'];
-const NICK_WORDS = ['Gece', 'Sessiz', 'Yalnız', 'Dertli', 'Rüzgar', 'Deniz', 'Ay', 'Yıldız', 'Sabah', 'Gölge'];
-const NICK_WORDS2 = ['Kuşu', 'Yolcusu', 'Dostu', 'Kızı', 'Oğlu', 'Ruhu', 'Sesi', 'İzci', 'Gezer', 'Düşünür'];
+// ---- Rastgele hayvan rumuzu ----
+// Rumuz kullanıcıya otomatik verilir; yazma ve değiştirme yoktur.
+// Her girişte yeni bir rumuz atanır: Sıfat/Rol + Hayvan.
+// Çoğu komik / çelişkili / hafif küfürlü, arada güzel sıfatlar ve
+// meslek/rol/unvan da var: "Zottirik Kurt", "Korkak Aslan",
+// "Sikik Yılan", "Türkücü Sivrisinek", "Solist Karga" gibi.
+const ADJECTIVES = [
+  // Çelişkili / komik / hafif küfürlü sıfatlar:
+  'Zottirik', 'Korkak', 'Sikik', 'Tembel', 'Sinirli', 'Utangaç', 'Açgözlü',
+  'Huysuz', 'Şımarık', 'Yaramaz', 'Sakar', 'Uykucu', 'Aç', 'Kızgın', 'Sinsi',
+  'Çılgın', 'Dalgın', 'Geveze', 'Somurtkan', 'Nazlı', 'Pinti', 'Obur', 'Kurnaz',
+  'Saf', 'Haylaz', 'Mızmız', 'Gıcık', 'Tombul', 'Sıska', 'Pasaklı', 'Titiz',
+  'Hızlı', 'Yavaş', 'Uysal',
+  // Arada güzeller:
+  'Cesur', 'Bilge', 'Sakin', 'Neşeli', 'Sadık', 'Meraklı',
+  // Meslek / rol / unvan:
+  'Türkücü', 'Solist', 'DJ', 'Rapçi', 'Aşçı', 'Pilot', 'Doktor', 'Hoca',
+  'Şair', 'Dansçı', 'Futbolcu', 'Büyücü', 'Dedektif', 'Kaptan', 'Profesör',
+  'Avukat', 'Berber', 'Kasap', 'Çoban', 'Marangoz', 'Garson', 'Postacı',
+  'İtfaiyeci', 'Astronot', 'Korsan', 'Şövalye', 'Muhtar', 'Başkan', 'Müdür',
+  'Usta',
+  // Komik / absürt haller (eğlenceli, hakaret yok):
+  'Emekli', 'İflas Etmiş', 'Borçlu', 'Bekar', 'Evli', 'Boşanmış',
+  'Üniversiteli', 'Lise Terk', 'Sonuncu', 'Gececi', 'Nöbetçi', 'Yedek',
+  'Maskeli', 'Pelerinli', 'Terlikli', 'Bıyıklı', 'Sakallı', 'Kel', 'Gözlüklü',
+  'Şapkalı', 'Kravatlı', 'Pijamalı', 'Zengin', 'Fakir', 'Cimri', 'Bonkör',
+  'Deli', 'Aşık', 'Kırgın', 'Yorgun', 'Falcı', 'Medyum', 'Rüyacı',
+  'Uyurgezer', 'Kaçak', 'Aranan', 'Sürgün', 'Gizli',
+];
+const ANIMALS = [
+  // Memeliler:
+  'Kurt', 'Aslan', 'Ayı', 'Tilki', 'Kedi', 'Köpek', 'Tavşan', 'Sincap',
+  'Geyik', 'At', 'İnek', 'Fare', 'Kirpi', 'Maymun', 'Fil', 'Zürafa', 'Panda',
+  'Rakun', 'Puma', 'Çakal', 'Vaşak', 'Koala', 'Kanguru', 'Goril', 'Leopar',
+  'Kaplan', 'Çita', 'Su Samuru', 'Kunduz', 'Sansar', 'Gelincik', 'Porsuk',
+  'Kokarca', 'Armadillo', 'Karıncayiyen', 'Tapir', 'Gergedan', 'Zebra',
+  'Antilop', 'Ceylan', 'Bizon', 'Manda', 'Deve', 'Lama', 'Alpaka', 'Eşek',
+  'Keçi', 'Koyun', 'Domuz', 'Hamster',
+  // Kuşlar:
+  'Kartal', 'Baykuş', 'Karga', 'Güvercin', 'Serçe', 'Kumru', 'Martı',
+  'Leylek', 'Flamingo', 'Pelikan', 'Kuğu', 'Ördek', 'Kaz', 'Tavuk', 'Horoz',
+  'Hindi', 'Papağan', 'Kanarya', 'Bülbül', 'Saka', 'İspinoz', 'Kırlangıç',
+  'Devekuşu', 'Penguen', 'Puffin', 'Albatros', 'Şahin', 'Doğan', 'Atmaca',
+  'Akbaba', 'Kuzgun', 'Saksağan', 'Ağaçkakan', 'Tavus Kuşu', 'Sülün',
+  // Sürüngenler ve amfibiler:
+  'Yılan', 'Kertenkele', 'Bukalemun', 'Timsah', 'İguana', 'Geko', 'Piton',
+  'Boa', 'Engerek', 'Kobra', 'Kurbağa', 'Semender', 'Aksolotl',
+  'Kaplumbağa', 'Komodo Ejderi',
+  // Balıklar ve deniz canlıları:
+  'Balina', 'Köpekbalığı', 'Yunus', 'Ahtapot', 'Kalamar', 'Denizanası',
+  'Deniz Yıldızı', 'Deniz Atı', 'Yengeç', 'Istakoz', 'Karides', 'Midye',
+  'İstiridye', 'Salyangoz', 'Palyaço Balığı', 'Ton Balığı', 'Somon',
+  'Alabalık', 'Sazan', 'Yayın Balığı', 'Levrek', 'Çipura', 'Hamsi',
+  'Sardalya', 'Uskumru', 'Lüfer', 'Kalkan', 'Vatoz', 'Müren', 'Pirana',
+  // Böcekler ve eklembacaklılar:
+  'Karınca', 'Arı', 'Kelebek', 'Sivrisinek', 'Sinek', 'Uğur Böceği',
+  'Ateş Böceği', 'Cırcır Böceği', 'Çekirge', 'Peygamber Devesi',
+  'Hamam Böceği', 'Tahtakurusu', 'Pire', 'Bit', 'Kene', 'Örümcek', 'Akrep',
+  'Tarantula', 'Kırkayak', 'Çıyan', 'Solucan', 'Tırtıl', 'Güve',
+  'Ağustos Böceği', 'Yusufçuk', 'Eşek Arısı', 'Termit', 'Sümüklü Böcek',
+  'Deniz Kestanesi', 'Fener Balığı',
+];
+function randomNickname() {
+  const a = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+  const b = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+  return `${a} ${b}`;
+}
+function renderNickname() {
+  const el = document.getElementById('nicknameDisplay');
+  if (el) el.textContent = myNickname || '…';
+}
+function setNickname(n) {
+  myNickname = n;
+  renderNickname();
+}
 
 let selectedMode = 'dertlesmek';
 let selectedInterests = new Set();
@@ -19,6 +92,60 @@ let partnerNickname = '';
 let searchWaitSec = 0;
 let searchTimer = null;
 let typingTimer = null;
+
+// ---- Sohbete devam (oda kaydı) ----
+// Eşleşince oda bilgisi localStorage'a yazılır; sayfa yenilenirse
+// 3 dakika içinde aynı oda + jetonla geri dönülür. Bilinçli bitirme
+// (Yeni Kişi / Ayrıl / Şikayet / Engelle) kaydı siler.
+const ROOM_KEY = 'bdv-room-v1';
+let currentRoom = null;
+let rejoining = false;
+function loadRoom() {
+  try {
+    const r = JSON.parse(localStorage.getItem(ROOM_KEY) || 'null');
+    if (r && r.roomId && r.token && r.nickname) return r;
+  } catch (_) {}
+  return null;
+}
+function saveRoom() {
+  if (!currentRoom) return;
+  try { localStorage.setItem(ROOM_KEY, JSON.stringify({ ...currentRoom, savedAt: Date.now() })); } catch (_) {}
+}
+function clearRoom() {
+  currentRoom = null;
+  try { localStorage.removeItem(ROOM_KEY); } catch (_) {}
+}
+function setSearchTitle(text) {
+  const t = document.getElementById('searchTitle');
+  if (t) t.textContent = text;
+}
+function tryAutoRejoin() {
+  if (rejoining) return;
+  const room = loadRoom();
+  if (!room || !gatePassed) return;
+  rejoining = true;
+  currentRoom = room;
+  myNickname = room.nickname;
+  renderNickname();
+  selectedMode = room.mode || selectedMode;
+  selectedInterests = new Set(room.interests || []);
+  show('searching');
+  setSearchTitle('Sohbete dönülüyor…');
+  document.getElementById('searchInfo').textContent = 'Bağlantın yenileniyor, sohbetin kaldığı yerden devam edecek.';
+  socket.emit('rejoin', {
+    roomId: room.roomId, token: room.token, nickname: room.nickname,
+    mode: room.mode, interests: room.interests,
+    ageConfirmed: true, termsAccepted: true,
+  }, (res) => {
+    rejoining = false;
+    if (!res || !res.ok) {
+      clearRoom();
+      setSearchTitle('Sana uygun biri aranıyor…');
+      show('lobby');
+    }
+  });
+}
+socket.on('connect', () => { if (gatePassed) tryAutoRejoin(); });
 
 // ---- Ekranlar ----
 const screens = {
@@ -34,40 +161,27 @@ function show(name) {
 }
 
 // ---- 18+ kapısı ----
-// Doğum tarihi yalnızca tarayıcıda kontrol edilir, sunucuya gönderilmez.
-// Onay yalnızca oturum depolamasında (sessionStorage) tutulur; sekme
-// kapanınca silinir. Sunucuya yalnızca evet/hayır onayı (join'da) gider.
+// Doğum tarihi sorulmaz ve toplanmaz. Yaş yalnızca "18 yaşından büyüğüm"
+// onay kutusuyla beyan edilir. Onay yalnızca oturum depolamasında
+// (sessionStorage) tutulur; sekme kapanınca silinir. Sunucuya yalnızca
+// evet/hayır onayı (join'da) gider.
 const CONSENT_KEY = 'bdv-consent-v1';
 let gatePassed = false;
-
-function calcAge(birthDate) {
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const m = today.getMonth() - birthDate.getMonth();
-  if (m < 0 || (m === 0 && today.getDate() < birthDate.getDate())) age -= 1;
-  return age;
-}
 
 function passGate() {
   gatePassed = true;
   try {
     sessionStorage.setItem(CONSENT_KEY, JSON.stringify({ ok: true, at: new Date().toISOString() }));
   } catch (_) { /* depolama kapalıysa kapı yine de bu oturumda geçer */ }
+  // Açık bir sohbet varsa kapıyı atlayıp doğrudan sohbete dön.
+  if (loadRoom()) { tryAutoRejoin(); return; }
+  if (!myNickname) setNickname(randomNickname());
   show('lobby');
 }
 
 document.getElementById('btnAdult').addEventListener('click', () => {
   const err = document.getElementById('gateError');
   err.classList.add('hidden');
-  const raw = document.getElementById('birthDate').value;
-  if (!raw) { err.textContent = 'Devam etmek için doğum tarihini gir.'; err.classList.remove('hidden'); return; }
-  const birth = new Date(raw);
-  if (Number.isNaN(birth.getTime())) { err.textContent = 'Geçerli bir doğum tarihi gir.'; err.classList.remove('hidden'); return; }
-  if (calcAge(birth) < 18) {
-    err.textContent = 'Bu uygulama yalnızca 18 yaş ve üzeri içindir.';
-    document.getElementById('minorMsg').classList.remove('hidden');
-    return;
-  }
   if (!document.getElementById('checkAge').checked) { err.textContent = '"18 yaşından büyüğüm" kutusunu işaretle.'; err.classList.remove('hidden'); return; }
   if (!document.getElementById('checkTerms').checked) { err.textContent = 'Kullanım Koşulları ve Gizlilik Politikası\'nı kabul etmeden devam edemezsin.'; err.classList.remove('hidden'); return; }
   if (!document.getElementById('checkKvkk').checked) { err.textContent = 'KVKK Aydınlatma Metni\'ni okuduğunu onaylamadan devam edemezsin.'; err.classList.remove('hidden'); return; }
@@ -78,21 +192,23 @@ document.getElementById('btnMinor').addEventListener('click', () => {
 });
 
 // Bu oturumda kapıdan zaten geçildiyse kapıyı atla.
+// Açık bir sohbet varsa "Sohbete dönülüyor…" göster, soket bağlanınca
+// geri dönüş otomatik başlar.
 try {
   const saved = JSON.parse(sessionStorage.getItem(CONSENT_KEY) || 'null');
-  if (saved && saved.ok) { gatePassed = true; show('lobby'); }
+  if (saved && saved.ok) {
+    gatePassed = true;
+    if (loadRoom()) { show('searching'); setSearchTitle('Sohbete dönülüyor…'); }
+    else { if (!myNickname) setNickname(randomNickname()); show('lobby'); }
+  }
 } catch (_) {}
 
-// ---- Rumuz ----
-function randomNickname() {
-  const a = NICK_WORDS[Math.floor(Math.random() * NICK_WORDS.length)];
-  const b = NICK_WORDS2[Math.floor(Math.random() * NICK_WORDS2.length)];
-  const n = Math.floor(Math.random() * 90) + 10;
-  return `${a}${b}${n}`;
+// ---- Rumuz: otomatik verilir, yazma ve değiştirme yoktur ----
+// Lobi açılınca sistem rastgele bir hayvan rumuzu atar. Her girişte
+// yeni bir rumuz verilir; kullanıcı rumuz seçemez ve değiştiremez.
+function newNicknameForEntry() {
+  setNickname(randomNickname());
 }
-document.getElementById('btnDice').addEventListener('click', () => {
-  document.getElementById('nickname').value = randomNickname();
-});
 
 // ---- Mod ----
 document.querySelectorAll('.mode-btn').forEach((btn) => {
@@ -130,11 +246,11 @@ INTERESTS.forEach((name) => {
 document.getElementById('btnStart').addEventListener('click', () => {
   const err = document.getElementById('lobbyError');
   err.classList.add('hidden');
-  const nickname = document.getElementById('nickname').value.trim();
-  if (nickname.length < 2) { err.textContent = 'Önce bir rumuz yaz ya da 🎲 ile rastgele seç.'; err.classList.remove('hidden'); return; }
+  const nickname = myNickname || randomNickname();
+  setNickname(nickname);
+  if (nickname.length < 2) { err.textContent = 'Rumuz alınamadı, sayfayı yenile.'; err.classList.remove('hidden'); return; }
   if (selectedInterests.size === 0) { err.textContent = 'En az 1 ilgi alanı seç.'; err.classList.remove('hidden'); return; }
 
-  myNickname = nickname;
   if (!gatePassed) { err.textContent = 'Önce 18+ kapısını geçmelisin.'; err.classList.remove('hidden'); return; }
   socket.emit('join', { nickname, mode: selectedMode, interests: [...selectedInterests], ageConfirmed: true, termsAccepted: true }, (res) => {
     if (!res || !res.ok) { err.textContent = res?.error || 'Bir hata oldu.'; err.classList.remove('hidden'); return; }
@@ -144,6 +260,7 @@ document.getElementById('btnStart').addEventListener('click', () => {
 
 function startSearching() {
   show('searching');
+  setSearchTitle('Sana uygun biri aranıyor…');
   document.getElementById('searchTags').innerHTML =
     [...selectedInterests].map((i) => `<span class="tag">${i}</span>`).join('') +
     `<span class="tag">${selectedMode === 'dertlesmek' ? '🫂 Dertleşmek' : selectedMode === 'eglenmek' ? '😄 Eğlenmek' : '💗 Flört'}</span>`;
@@ -167,10 +284,16 @@ document.getElementById('btnCancelSearch').addEventListener('click', () => {
 
 // ---- Sunucudan gelenler ----
 socket.on('stats', (s) => {
-  document.getElementById('onlineCount').textContent = s.online ?? 0;
-  document.getElementById('searchOnline').textContent = s.online ?? 0;
+  const online = s.online ?? 0;
+  document.getElementById('onlineCount').textContent = online;
+  document.getElementById('searchOnline').textContent = online;
   document.getElementById('searchQueue').textContent = s.searching ?? 0;
-  document.getElementById('footerStats').textContent = `Çevrimiçi: ${s.online ?? 0} • Sırada: ${s.searching ?? 0} • Sohbette: ${s.activeChats ?? 0}`;
+  document.getElementById('footerStats').textContent = `Çevrimiçi: ${online} • Sırada: ${s.searching ?? 0} • Sohbette: ${s.activeChats ?? 0}`;
+  // Çevrimiçi sayısı lobide ve sohbette de belirgin görünür; 0 ise bile gizlenmez.
+  const lobbyOnline = document.getElementById('lobbyOnline');
+  if (lobbyOnline) lobbyOnline.textContent = online;
+  const chatOnline = document.getElementById('chatOnline');
+  if (chatOnline) chatOnline.textContent = online;
 });
 
 socket.on('search-status', (s) => {
@@ -184,6 +307,14 @@ socket.on('search-status', (s) => {
 socket.on('matched', (data) => {
   clearInterval(searchTimer);
   partnerNickname = data.partnerNickname;
+  currentRoom = {
+    roomId: data.roomId, token: data.reconnectToken, nickname: myNickname,
+    mode: selectedMode, interests: [...selectedInterests],
+    partnerNickname: data.partnerNickname,
+    partnerModeLabel: data.partnerModeLabel,
+    commonInterests: data.commonInterests || [],
+  };
+  saveRoom();
   document.getElementById('partnerName').textContent = partnerNickname;
   document.getElementById('partnerSub').textContent = `${data.partnerModeLabel} • ${data.commonInterests.length ? 'Ortak ilgi: ' + data.commonInterests.join(', ') : 'Ortak ilgi bulunamadı, kural gevşetildi'}`;
   document.getElementById('commonBar').innerHTML =
@@ -194,6 +325,41 @@ socket.on('matched', (data) => {
   addSystem(`🎉 ${partnerNickname} ile eşleştin. Bu kişi gerçek bir insan. Selam ver, içini dök.`);
   show('chat');
   document.getElementById('msgInput').focus();
+});
+
+socket.on('rejoined', (data) => {
+  clearInterval(searchTimer);
+  partnerNickname = data.partnerNickname || partnerNickname;
+  currentRoom = {
+    roomId: data.roomId, token: data.reconnectToken, nickname: myNickname,
+    mode: selectedMode, interests: [...selectedInterests],
+    partnerNickname: data.partnerNickname,
+    partnerModeLabel: data.partnerModeLabel,
+    commonInterests: data.commonInterests || [],
+  };
+  saveRoom();
+  document.getElementById('partnerName').textContent = partnerNickname || '—';
+  document.getElementById('partnerSub').textContent = `${data.partnerModeLabel || ''}${data.commonInterests && data.commonInterests.length ? ' • Ortak ilgi: ' + data.commonInterests.join(', ') : ''}`;
+  document.getElementById('commonBar').innerHTML =
+    data.commonInterests && data.commonInterests.length
+      ? 'Ortak ilgi: ' + data.commonInterests.map((i) => `<span class="tag">${i}</span>`).join('')
+      : 'Ortak ilgi yok — yine de sohbet edebilirsiniz.';
+  document.getElementById('messages').innerHTML = '';
+  (data.history || []).forEach((h) => {
+    const who = h.from === myNickname ? 'me' : 'them';
+    if (h.type === 'photo' && h.url) addPhoto(h.url, who, h.from, h.at);
+    else if (h.text) addMessage(h.text, who, h.from, h.at);
+  });
+  addSystem('🔄 Sohbete geri döndün. Mesajların kaldığı yerden devam ediyor.');
+  show('chat');
+  document.getElementById('msgInput').focus();
+});
+
+socket.on('partner-away', (d) => {
+  addSystem(`ℹ️ ${d.nickname || partnerNickname} bağlantısı koptu. 3 dakika içinde geri dönerse sohbet devam edecek.`);
+});
+socket.on('partner-rejoined', (d) => {
+  addSystem(`🎉 ${d.nickname || partnerNickname} tekrar bağlandı.`);
 });
 
 socket.on('message', (m) => {
@@ -210,12 +376,13 @@ function hideTyping() { document.getElementById('typingIndicator').classList.add
 
 socket.on('chat-ended', (d) => {
   hideTyping();
+  clearRoom();
   const reasonText = { reported: 'Karşı taraf sohbeti şikayetle bitirdi.', blocked: 'Sohbet engelleme ile bitti.', next: 'Karşı taraf yeni kişiye geçti.', left: 'Karşı taraf ayrıldı.', disconnected: 'Karşı tarafın bağlantısı koptu.' }[d?.reason] || 'Sohbet bitti.';
   addSystem(`ℹ️ ${reasonText}`);
-  setTimeout(() => { show('lobby'); }, 1200);
+  setTimeout(() => { newNicknameForEntry(); show('lobby'); }, 1200);
 });
-socket.on('reported', () => { closeReport(); show('lobby'); });
-socket.on('blocked', () => { show('lobby'); });
+socket.on('reported', () => { closeReport(); clearRoom(); newNicknameForEntry(); show('lobby'); });
+socket.on('blocked', () => { clearRoom(); newNicknameForEntry(); show('lobby'); });
 socket.on('search-cancelled', () => {});
 
 // ---- Mesaj gönderme ----
@@ -236,18 +403,19 @@ msgInput.addEventListener('input', () => {
   typingTimer = setTimeout(() => socket.emit('stop-typing'), 2000);
 });
 
-function addMessage(text, who, from) {
+function addMessage(text, who, from, at) {
   const el = document.createElement('div');
   el.className = `msg ${who}`;
   el.textContent = text;
   const meta = document.createElement('span');
   meta.className = 'meta';
-  meta.textContent = `${from} • ${new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
+  const when = at ? new Date(at) : new Date();
+  meta.textContent = `${from} • ${when.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
   el.appendChild(meta);
   document.getElementById('messages').appendChild(el);
   scrollMessages();
 }
-function addPhoto(url, who, from) {
+function addPhoto(url, who, from, at) {
   const el = document.createElement('div');
   el.className = `msg ${who}`;
   const img = document.createElement('img');
@@ -255,7 +423,8 @@ function addPhoto(url, who, from) {
   el.appendChild(img);
   const meta = document.createElement('span');
   meta.className = 'meta';
-  meta.textContent = `${from} • fotoğraf`;
+  const when = at ? new Date(at) : new Date();
+  meta.textContent = `${from} • fotoğraf • ${when.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
   el.appendChild(meta);
   document.getElementById('messages').appendChild(el);
   scrollMessages();
@@ -306,11 +475,14 @@ document.getElementById('photoInput').addEventListener('change', async (e) => {
 // ---- Yeni kişi / ayrıl / şikayet / engelle ----
 document.getElementById('btnNext').addEventListener('click', () => {
   if (!confirm('Bu sohbeti bitirip yeni biriyle mi eşleşmek istiyorsun?')) return;
+  clearRoom();
   socket.emit('next');
   startSearching();
 });
 document.getElementById('btnLeave').addEventListener('click', () => {
+  clearRoom();
   socket.emit('leave-chat');
+  newNicknameForEntry();
   show('lobby');
 });
 document.getElementById('btnReport').addEventListener('click', () => document.getElementById('reportModal').classList.remove('hidden'));
@@ -318,10 +490,12 @@ document.getElementById('btnCancelReport').addEventListener('click', closeReport
 function closeReport() { document.getElementById('reportModal').classList.add('hidden'); }
 document.getElementById('btnSendReport').addEventListener('click', () => {
   const reason = document.getElementById('reportReason').value;
+  clearRoom();
   socket.emit('report', { reason });
 });
 document.getElementById('btnBlock').addEventListener('click', () => {
   if (!confirm(`${partnerNickname} engellensin mi? Bu oturumda bir daha eşleşmeyeceksiniz.`)) return;
+  clearRoom();
   socket.emit('block');
 });
 
