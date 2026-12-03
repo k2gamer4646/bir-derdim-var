@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Bir Derdim Var — Anonim Sohbet (18+)</title>
 <meta name="description" content="Türkiye için gerçek, anonim, rastgele yazılı sohbet. 18+, kayıtsız, ilgi alanına göre eşleşme. Bot yok.">
 <link rel="stylesheet" href="/style.css">
@@ -35,30 +35,33 @@
     </div>
   </section>
 
-  <!-- LOBİ: rumuz + mod + ilgi -->
+  <!-- LOBİ: rumuz + mod -->
   <section id="screen-lobby" class="screen">
-    <div class="card">
-      <h2>Önce seni tanıyalım — ama kimliğini değil</h2>
-      <p class="hint">Gerçek adını yazma. Rumuzun herkese böyle görünür.</p>
-
-      <label class="label">Rumuzun</label>
-      <div class="nick-display" id="nicknameDisplay">…</div>
-      <p class="hint">Rumuzun sana otomatik verilir — hayvanlı, rastgele. Değiştirilemez, her girişte yenisi verilir.</p>
-      <p class="online-line">🟢 Şu an çevrimiçi: <b id="lobbyOnline">0</b> kişi</p>
+    <div class="lobby-hero">
+      <h1>Bir <span>Derdim</span> Var</h1>
+      <p class="slogan">İçini dök, kimse kim olduğunu bilmesin.</p>
+      <p class="sample-nicks" id="sampleNicks"></p>
+    </div>
+    <div class="card lobby-card">
+      <div class="nick-hero">
+        <div class="nick-art" id="nickAnimal" aria-hidden="true"></div>
+        <div class="nick-hero-text">
+          <div class="label">Bu geceki rumuzun</div>
+          <div class="nick-display big" id="nicknameDisplay">…</div>
+        </div>
+      </div>
+      <p class="online-badge">🟢 Şu an çevrimiçi: <b id="lobbyOnline">0</b> kişi</p>
 
       <label class="label">Bugün ne istiyorsun?</label>
       <div class="modes">
-        <button class="mode-btn active" data-mode="dertlesmek" type="button">🫂 Dertleşmek</button>
-        <button class="mode-btn" data-mode="eglenmek" type="button">😄 Eğlenmek</button>
-        <button class="mode-btn" data-mode="flort" type="button">💗 Flört</button>
+        <button class="mode-btn active" data-mode="dertlesmek" type="button"><span class="mode-ico">🫂</span><span class="mode-t">Dertleşmek</span><span class="mode-d">İçini dök, dertleş</span></button>
+        <button class="mode-btn" data-mode="eglenmek" type="button"><span class="mode-ico">😄</span><span class="mode-t">Eğlenmek</span><span class="mode-d">Gül, eğlen, kafa dağıt</span></button>
+        <button class="mode-btn" data-mode="flort" type="button"><span class="mode-ico">💗</span><span class="mode-t">Flört</span><span class="mode-d">Tanış, flört et</span></button>
       </div>
 
-      <label class="label">İlgi alanların <span class="muted">(en az 1, en fazla 5)</span></label>
-      <div class="interests" id="interests"></div>
-
       <p class="error hidden" id="lobbyError"></p>
-      <button class="btn primary big" id="btnStart">Eşleşmeye Başla</button>
-      <p class="hint center">Yaş, şehir ve cinsiyet sorulmaz. Eşleşme önce aynı mod + ortak ilgi alanına göre yapılır; 20 saniyede bulunamazsa kural gevşetilir. Bot asla eşleşmez.</p>
+      <button class="btn primary big start-big" id="btnStart">Eşleşmeye Başla →</button>
+      <p class="hint center">Kayıt yok, yaş sorulmaz. Aynı modda çevrimiçi ilk kişiyle eşleşirsin.</p>
     </div>
   </section>
 
@@ -79,36 +82,46 @@
     </div>
   </section>
 
-  <!-- SOHBET -->
+  <!-- SOHBET — tam ekran, minimalist -->
   <section id="screen-chat" class="screen chat-screen">
     <div class="chat-header">
-      <div>
+      <div class="chat-id">
         <div class="partner" id="partnerName">—</div>
         <div class="partner-sub" id="partnerSub">—</div>
-        <div class="chat-online">🟢 Çevrimiçi: <b id="chatOnline">0</b> kişi</div>
+        <div class="me-line">Sen: <b id="myNicknameDisplay">—</b> <span class="online-dot">●</span> <span id="chatOnline">0</span> çevrimiçi</div>
       </div>
-      <div class="chat-actions">
-        <button class="btn small" id="btnNext" type="button">🔀 Yeni Kişi</button>
-        <button class="btn small warn-btn" id="btnReport" type="button">⚠ Şikayet</button>
-        <button class="btn small danger" id="btnBlock" type="button">🚫 Engelle</button>
-        <button class="btn small ghost" id="btnLeave" type="button">Ayrıl</button>
+      <div class="chat-menu-wrap">
+        <button class="btn chat-menu-btn" id="btnChatMenu" type="button" title="Seçenekler" aria-label="Seçenekler">⋯</button>
+        <div class="chat-menu hidden" id="chatMenu">
+          <button id="btnNext" type="button">🔀 Yeni Kişi</button>
+          <button id="btnReport" type="button">⚠ Şikayet</button>
+          <button id="btnBlock" type="button">🚫 Engelle</button>
+          <button id="btnLeave" type="button">Ayrıl</button>
+        </div>
       </div>
     </div>
-    <div class="common" id="commonBar"></div>
 
     <div class="messages" id="messages"></div>
     <div class="typing hidden" id="typingIndicator">Karşındaki yazıyor…</div>
 
     <div class="emoji-panel hidden" id="emojiPanel"></div>
 
+    <div class="rec-bar hidden" id="recBar">
+      <span class="rec-dot"></span>
+      <span id="recTime">0:00</span>
+      <span class="rec-hint">Kaydediliyor…</span>
+      <button class="btn small ghost" id="btnRecCancel" type="button">İptal</button>
+      <button class="btn small primary" id="btnRecSend" type="button">Gönder</button>
+    </div>
+
     <div class="composer">
+      <button class="btn icon-btn" id="btnMic" type="button" title="Sesli mesaj">🎤</button>
       <button class="btn icon-btn" id="btnEmoji" type="button" title="Emoji">😊</button>
       <button class="btn icon-btn" id="btnPhoto" type="button" title="Fotoğraf gönder">📷</button>
       <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
       <input id="msgInput" type="text" maxlength="1000" placeholder="İçini dök…" autocomplete="off">
       <button class="btn primary" id="btnSend" type="button">Gönder</button>
     </div>
-    <p class="photo-note">Fotoğraf göndermek için 📷 simgesine dokun. Fotoğraflar karşı tarafa gerçek dosya olarak gider.</p>
   </section>
 
   <!-- ŞİKAYET MODALI -->

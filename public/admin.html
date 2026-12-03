@@ -96,7 +96,7 @@
         var b = document.createElement('button');
         b.className = 'room-item';
         b.innerHTML = '<span><strong>' + esc(room.roomId) + '</strong><span class="r-meta" style="display:block">' +
-          esc((room.participants || []).join(' ↔ ') || '—') + ' • ' + room.count + ' ileti • ' + room.photos + ' fotoğraf</span></span>' +
+          esc((room.participants || []).join(' ↔ ') || '—') + ' • ' + room.count + ' ileti • ' + room.photos + ' fotoğraf' + (room.voices ? ' • ' + room.voices + ' sesli' : '') + '</span></span>' +
           '<span style="color:var(--muted);font-size:12px">' + esc(fmtTime(room.lastAt)) + '</span>';
         b.onclick = function () { openRoom(room.roomId); };
         list.appendChild(b);
@@ -122,9 +122,12 @@
       msgs.forEach(function (m) {
         var div = document.createElement('div');
         div.className = 'admin-msg';
-        var html = '<span class="meta">' + esc(m.from || '—') + ' • ' + esc(fmtTime(m.at)) + ' • ' + esc(m.type === 'photo' ? 'fotoğraf' : 'yazı') + '</span>';
+        var html = '<span class="meta">' + esc(m.from || '—') + ' • ' + esc(fmtTime(m.at)) + ' • ' + esc(m.type === 'photo' ? 'fotoğraf' : m.type === 'voice' ? 'sesli mesaj' : 'yazı') + '</span>';
         if (m.type === 'photo' && m.url) {
           html += '<a href="' + esc(m.url) + '" target="_blank" rel="noopener"><img src="' + esc(m.url) + '" alt="Gönderilen fotoğraf" loading="lazy"></a>' +
+            '<a class="photo-link" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.url) + '</a>';
+        } else if (m.type === 'voice' && m.url) {
+          html += '<audio controls src="' + esc(m.url) + '" style="width:100%;margin-top:6px"></audio>' +
             '<a class="photo-link" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(m.url) + '</a>';
         } else {
           html += esc(m.text || '');

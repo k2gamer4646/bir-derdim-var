@@ -4,11 +4,9 @@
 
 const socket = io();
 
-const INTERESTS = [
-  'Müzik', 'Film', 'Dizi', 'Oyun', 'Kitap', 'Spor', 'Yemek', 'Gezi',
-  'Fotoğraf', 'Teknoloji', 'Araba', 'Moda', 'Astroloji', 'Kahve', 'Doğa', 'Sanat',
-];
 const EMOJIS = ['😀','😂','🥲','😢','😡','❤️','💔','🫂','🙏','👍','👎','🔥','😴','🤔','😅','🥺','😎','🙄','🤗','💬'];
+// İlgi alanı seçimi yoktur: eşleşme ilgi alanına göre değil, aynı modda
+// çevrimiçi olan ilk kişiyle rastgele yapılır.
 // ---- Rastgele hayvan rumuzu ----
 // Rumuz kullanıcıya otomatik verilir; yazma ve değiştirme yoktur.
 // Her girişte yeni bir rumuz atanır: Sıfat/Rol + Hayvan.
@@ -71,7 +69,19 @@ const ANIMALS = [
   'Ağustos Böceği', 'Yusufçuk', 'Eşek Arısı', 'Termit', 'Sümüklü Böcek',
   'Deniz Kestanesi', 'Fener Balığı',
 ];
+// ---- Rumuz: her yeni sohbette yenisi ----
+// Aynı oturumda üst üste aynı rumuz çıkmasın diye verilen rumuzlar
+// hatırlanır; randomNickname daha önce verilmemiş bir kombinasyon seçer.
+// AYNI sohbete 3 dk içinde geri dönülürken rumuz değişmez (oda kaydındaki
+// rumuz olduğu gibi kullanılır); YENİ eşleşmede rumuz yenilenir.
+const usedNicknames = new Set();
 function randomNickname() {
+  for (let i = 0; i < 100; i++) {
+    const a = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
+    const b = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
+    const n = `${a} ${b}`;
+    if (!usedNicknames.has(n)) return n;
+  }
   const a = ADJECTIVES[Math.floor(Math.random() * ADJECTIVES.length)];
   const b = ANIMALS[Math.floor(Math.random() * ANIMALS.length)];
   return `${a} ${b}`;
@@ -79,14 +89,78 @@ function randomNickname() {
 function renderNickname() {
   const el = document.getElementById('nicknameDisplay');
   if (el) el.textContent = myNickname || '…';
+  const me = document.getElementById('myNicknameDisplay');
+  if (me) me.textContent = myNickname || '—';
+  const art = document.getElementById('nickAnimal');
+  if (art) art.innerHTML = animalArtSvg(nicknameAnimal(myNickname));
 }
 function setNickname(n) {
   myNickname = n;
+  if (n) usedNicknames.add(n);
   renderNickname();
 }
 
+// ---- Hayvan çizimleri (saf SVG, ince çizgi) ----
+// Rumuzun hayvanı lobide çizimle gösterilir; arkaplan deseni de bunlardan kurulur.
+const ANIMAL_ART = {
+  'Kedi': '<circle cx="50" cy="60" r="24"/><path d="M32 44 L26 20 L48 32"/><path d="M68 44 L74 20 L52 32"/><circle cx="41" cy="58" r="2.5"/><circle cx="59" cy="58" r="2.5"/><path d="M44 68 Q50 73 56 68"/><path d="M14 58 H28"/><path d="M72 58 H86"/><path d="M14 66 H28"/><path d="M72 66 H86"/>',
+  'Baykuş': '<ellipse cx="50" cy="55" rx="30" ry="34"/><circle cx="38" cy="48" r="9"/><circle cx="62" cy="48" r="9"/><circle cx="38" cy="48" r="2.5"/><circle cx="62" cy="48" r="2.5"/><path d="M48 58 L52 58 L50 64 Z"/><path d="M42 70 L50 88 L58 70"/>',
+  'Tilki': '<path d="M50 30 L78 52 Q80 78 50 88 Q20 78 22 52 Z"/><path d="M30 40 L24 16 L46 28"/><path d="M70 40 L76 16 L54 28"/><circle cx="40" cy="54" r="2.5"/><circle cx="60" cy="54" r="2.5"/><path d="M46 72 Q50 76 54 72"/>',
+  'Penguen': '<ellipse cx="50" cy="55" rx="26" ry="34"/><ellipse cx="50" cy="62" rx="14" ry="20"/><circle cx="42" cy="44" r="2.5"/><circle cx="58" cy="44" r="2.5"/><path d="M46 50 L54 50 L50 56 Z"/><path d="M34 82 Q50 90 66 82"/>',
+  'Kurt': '<path d="M50 34 L76 54 Q78 80 50 88 Q22 80 24 54 Z"/><path d="M32 42 L26 16 L48 30"/><path d="M68 42 L74 16 L52 30"/><circle cx="40" cy="56" r="2.5"/><circle cx="60" cy="56" r="2.5"/><path d="M42 70 L58 70 L50 80 Z"/>',
+  'Fil': '<circle cx="50" cy="48" r="26"/><circle cx="26" cy="46" r="12"/><circle cx="40" cy="46" r="2.5"/><circle cx="58" cy="46" r="2.5"/><path d="M52 62 Q62 76 50 88"/>',
+  'Termit': '<circle cx="30" cy="50" r="12"/><circle cx="50" cy="50" r="14"/><circle cx="70" cy="50" r="12"/><circle cx="26" cy="48" r="2"/><circle cx="34" cy="48" r="2"/><path d="M24 38 Q18 28 12 26"/><path d="M30 38 Q28 28 24 22"/><path d="M44 62 L40 74"/><path d="M56 62 L60 74"/><path d="M70 62 L74 74"/>',
+  'Yılan': '<path d="M30 20 Q70 30 30 50 Q70 60 50 82"/><circle cx="30" cy="20" r="7"/><circle cx="28" cy="18" r="1.5"/><circle cx="32" cy="18" r="1.5"/><path d="M30 13 L30 8"/><path d="M26 10 L30 13 L34 10"/>',
+  'Koala': '<circle cx="24" cy="34" r="14"/><circle cx="76" cy="34" r="14"/><circle cx="50" cy="52" r="28"/><circle cx="40" cy="50" r="2.5"/><circle cx="60" cy="50" r="2.5"/><ellipse cx="50" cy="64" rx="7" ry="10"/>',
+  'Kaplumbağa': '<path d="M20 62 A30 26 0 0 1 80 62 Z"/><path d="M20 62 H80"/><circle cx="82" cy="58" r="7"/><circle cx="84" cy="56" r="1.5"/><path d="M30 62 L28 74"/><path d="M70 62 L72 74"/><path d="M38 40 L38 54"/><path d="M50 36 L50 54"/><path d="M62 40 L62 54"/>',
+  'Balık': '<ellipse cx="46" cy="50" rx="26" ry="16"/><path d="M70 50 L88 34 L88 66 Z"/><circle cx="34" cy="46" r="2.5"/><path d="M46 38 Q54 30 62 34"/>',
+  'Kuş': '<ellipse cx="50" cy="58" rx="22" ry="14"/><circle cx="66" cy="46" r="10"/><path d="M74 44 L80 46 L74 49"/><circle cx="68" cy="44" r="1.5"/><path d="M34 52 Q28 40 18 38"/><path d="M40 68 L36 78"/><path d="M56 68 L60 78"/>',
+};
+const PAW_ART = '<circle cx="50" cy="62" r="14"/><circle cx="32" cy="44" r="7"/><circle cx="50" cy="38" r="7"/><circle cx="68" cy="44" r="7"/>';
+function animalArtSvg(animal) {
+  const inner = ANIMAL_ART[animal] || PAW_ART;
+  return `<svg viewBox="0 0 100 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+}
+function nicknameAnimal(nick) {
+  if (!nick) return '';
+  let best = '';
+  for (const a of ANIMALS) {
+    if ((nick === a || nick.endsWith(' ' + a)) && a.length > best.length) best = a;
+  }
+  return best;
+}
+// Arkaplan: dağınık, çok düşük opasiteli hayvan çizimleri (siyah-pembe konsept).
+(function buildBgArt() {
+  const spots = [
+    { a: 'Kedi', top: '4%', left: '3%', size: 120, rot: -14, op: 0.06 },
+    { a: 'Baykuş', top: '9%', left: '78%', size: 100, rot: 10, op: 0.05 },
+    { a: 'Tilki', top: '38%', left: '88%', size: 130, rot: -8, op: 0.06 },
+    { a: 'Penguen', top: '62%', left: '2%', size: 110, rot: 8, op: 0.05 },
+    { a: 'Kurt', top: '76%', left: '80%', size: 140, rot: -12, op: 0.06 },
+    { a: 'Termit', top: '48%', left: '45%', size: 90, rot: 20, op: 0.04 },
+    { a: 'Yılan', top: '22%', left: '45%', size: 100, rot: -18, op: 0.05 },
+    { a: 'Koala', top: '85%', left: '35%', size: 100, rot: 6, op: 0.05 },
+    { a: 'Fil', top: '30%', left: '6%', size: 120, rot: 12, op: 0.04 },
+    { a: 'Balık', top: '68%', left: '55%', size: 90, rot: -10, op: 0.05 },
+  ];
+  const div = document.createElement('div');
+  div.className = 'bg-art';
+  div.setAttribute('aria-hidden', 'true');
+  div.innerHTML = spots.map((s) =>
+    `<span style="top:${s.top};left:${s.left};width:${s.size}px;opacity:${s.op};transform:rotate(${s.rot}deg)">${animalArtSvg(s.a)}</span>`
+  ).join('');
+  document.body.prepend(div);
+})();
+// Lobide dönen örnek rumuzlar.
+(function rotateSampleNicks() {
+  const el = document.getElementById('sampleNicks');
+  if (!el) return;
+  const tick = () => { el.textContent = `Örn: ${randomNickname()} • ${randomNickname()} • ${randomNickname()}`; };
+  tick();
+  setInterval(tick, 4000);
+})();
+
 let selectedMode = 'dertlesmek';
-let selectedInterests = new Set();
 let myNickname = '';
 let partnerNickname = '';
 let searchWaitSec = 0;
@@ -128,13 +202,12 @@ function tryAutoRejoin() {
   myNickname = room.nickname;
   renderNickname();
   selectedMode = room.mode || selectedMode;
-  selectedInterests = new Set(room.interests || []);
   show('searching');
   setSearchTitle('Sohbete dönülüyor…');
   document.getElementById('searchInfo').textContent = 'Bağlantın yenileniyor, sohbetin kaldığı yerden devam edecek.';
   socket.emit('rejoin', {
     roomId: room.roomId, token: room.token, nickname: room.nickname,
-    mode: room.mode, interests: room.interests,
+    mode: room.mode,
     ageConfirmed: true, termsAccepted: true,
   }, (res) => {
     rejoining = false;
@@ -157,6 +230,8 @@ const screens = {
 function show(name) {
   Object.values(screens).forEach((s) => s.classList.remove('active'));
   screens[name].classList.add('active');
+  // Sohbet ekranı tam ekran: üst bar ve footer gizlenir.
+  document.body.classList.toggle('chat-active', name === 'chat');
   window.scrollTo(0, 0);
 }
 
@@ -219,28 +294,8 @@ document.querySelectorAll('.mode-btn').forEach((btn) => {
   });
 });
 
-// ---- İlgi alanları ----
-const interestsEl = document.getElementById('interests');
-INTERESTS.forEach((name) => {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'chip';
-  b.textContent = name;
-  b.addEventListener('click', () => {
-    if (selectedInterests.has(name)) {
-      selectedInterests.delete(name);
-      b.classList.remove('active');
-    } else {
-      if (selectedInterests.size >= 5) {
-        alert('En fazla 5 ilgi alanı seçebilirsin.');
-        return;
-      }
-      selectedInterests.add(name);
-      b.classList.add('active');
-    }
-  });
-  interestsEl.appendChild(b);
-});
+// ---- İlgi alanları: yok ----
+// Lobide ilgi seçimi kaldırıldı. Eşleşme yalnızca moda göre yapılır.
 
 // ---- Eşleşmeye başla ----
 document.getElementById('btnStart').addEventListener('click', () => {
@@ -249,10 +304,9 @@ document.getElementById('btnStart').addEventListener('click', () => {
   const nickname = myNickname || randomNickname();
   setNickname(nickname);
   if (nickname.length < 2) { err.textContent = 'Rumuz alınamadı, sayfayı yenile.'; err.classList.remove('hidden'); return; }
-  if (selectedInterests.size === 0) { err.textContent = 'En az 1 ilgi alanı seç.'; err.classList.remove('hidden'); return; }
 
   if (!gatePassed) { err.textContent = 'Önce 18+ kapısını geçmelisin.'; err.classList.remove('hidden'); return; }
-  socket.emit('join', { nickname, mode: selectedMode, interests: [...selectedInterests], ageConfirmed: true, termsAccepted: true }, (res) => {
+  socket.emit('join', { nickname, mode: selectedMode, interests: [], ageConfirmed: true, termsAccepted: true }, (res) => {
     if (!res || !res.ok) { err.textContent = res?.error || 'Bir hata oldu.'; err.classList.remove('hidden'); return; }
     startSearching();
   });
@@ -262,7 +316,6 @@ function startSearching() {
   show('searching');
   setSearchTitle('Sana uygun biri aranıyor…');
   document.getElementById('searchTags').innerHTML =
-    [...selectedInterests].map((i) => `<span class="tag">${i}</span>`).join('') +
     `<span class="tag">${selectedMode === 'dertlesmek' ? '🫂 Dertleşmek' : selectedMode === 'eglenmek' ? '😄 Eğlenmek' : '💗 Flört'}</span>`;
   searchWaitSec = 0;
   document.getElementById('searchWait').textContent = '0 sn';
@@ -304,23 +357,25 @@ socket.on('search-status', (s) => {
     `Sıradasın (${s.position}. kişi). ${s.online} kişi çevrimiçi. Gerçek biri gelince bağlanacaksın.`;
 });
 
+const MODE_LABELS = { dertlesmek: 'Dertleşmek', eglenmek: 'Eğlenmek', flort: 'Flört' };
+function modeLine(partnerModeLabel) {
+  return `Sen: ${MODE_LABELS[selectedMode] || selectedMode} • Karşı taraf: ${partnerModeLabel || '—'}`;
+}
+
 socket.on('matched', (data) => {
   clearInterval(searchTimer);
   partnerNickname = data.partnerNickname;
   currentRoom = {
     roomId: data.roomId, token: data.reconnectToken, nickname: myNickname,
-    mode: selectedMode, interests: [...selectedInterests],
+    mode: selectedMode, interests: [],
     partnerNickname: data.partnerNickname,
     partnerModeLabel: data.partnerModeLabel,
-    commonInterests: data.commonInterests || [],
+    commonInterests: [],
   };
   saveRoom();
   document.getElementById('partnerName').textContent = partnerNickname;
-  document.getElementById('partnerSub').textContent = `${data.partnerModeLabel} • ${data.commonInterests.length ? 'Ortak ilgi: ' + data.commonInterests.join(', ') : 'Ortak ilgi bulunamadı, kural gevşetildi'}`;
-  document.getElementById('commonBar').innerHTML =
-    data.commonInterests.length
-      ? 'Ortak ilgi: ' + data.commonInterests.map((i) => `<span class="tag">${i}</span>`).join('')
-      : 'Ortak ilgi yok — yine de sohbet edebilirsiniz.';
+  document.getElementById('partnerSub').textContent = modeLine(data.partnerModeLabel);
+  renderNickname();
   document.getElementById('messages').innerHTML = '';
   addSystem(`🎉 ${partnerNickname} ile eşleştin. Bu kişi gerçek bir insan. Selam ver, içini dök.`);
   show('chat');
@@ -332,22 +387,20 @@ socket.on('rejoined', (data) => {
   partnerNickname = data.partnerNickname || partnerNickname;
   currentRoom = {
     roomId: data.roomId, token: data.reconnectToken, nickname: myNickname,
-    mode: selectedMode, interests: [...selectedInterests],
+    mode: selectedMode, interests: [],
     partnerNickname: data.partnerNickname,
     partnerModeLabel: data.partnerModeLabel,
-    commonInterests: data.commonInterests || [],
+    commonInterests: [],
   };
   saveRoom();
   document.getElementById('partnerName').textContent = partnerNickname || '—';
-  document.getElementById('partnerSub').textContent = `${data.partnerModeLabel || ''}${data.commonInterests && data.commonInterests.length ? ' • Ortak ilgi: ' + data.commonInterests.join(', ') : ''}`;
-  document.getElementById('commonBar').innerHTML =
-    data.commonInterests && data.commonInterests.length
-      ? 'Ortak ilgi: ' + data.commonInterests.map((i) => `<span class="tag">${i}</span>`).join('')
-      : 'Ortak ilgi yok — yine de sohbet edebilirsiniz.';
+  document.getElementById('partnerSub').textContent = modeLine(data.partnerModeLabel);
+  renderNickname();
   document.getElementById('messages').innerHTML = '';
   (data.history || []).forEach((h) => {
     const who = h.from === myNickname ? 'me' : 'them';
     if (h.type === 'photo' && h.url) addPhoto(h.url, who, h.from, h.at);
+    else if (h.type === 'voice' && h.url) addVoice(h.url, who, h.from, h.at);
     else if (h.text) addMessage(h.text, who, h.from, h.at);
   });
   addSystem('🔄 Sohbete geri döndün. Mesajların kaldığı yerden devam ediyor.');
@@ -368,6 +421,10 @@ socket.on('message', (m) => {
 });
 socket.on('photo', (m) => {
   addPhoto(m.url, 'them', m.from);
+  hideTyping();
+});
+socket.on('voice', (m) => {
+  addVoice(m.url, 'them', m.from);
   hideTyping();
 });
 socket.on('typing', () => document.getElementById('typingIndicator').classList.remove('hidden'));
@@ -391,7 +448,7 @@ function sendMessage() {
   const text = msgInput.value.trim();
   if (!text) return;
   socket.emit('message', { text });
-  addMessage(text, 'me', 'Sen');
+  addMessage(text, 'me', myNickname);
   msgInput.value = '';
   socket.emit('stop-typing');
 }
@@ -429,6 +486,69 @@ function addPhoto(url, who, from, at) {
   document.getElementById('messages').appendChild(el);
   scrollMessages();
 }
+function addVoice(url, who, from, at) {
+  const el = document.createElement('div');
+  el.className = `msg voice-msg ${who}`;
+  const row = document.createElement('div');
+  row.className = 'voice-row';
+  const playBtn = document.createElement('button');
+  playBtn.type = 'button';
+  playBtn.className = 'voice-play';
+  playBtn.textContent = '▶';
+  playBtn.setAttribute('aria-label', 'Sesli mesajı oynat');
+  const track = document.createElement('div');
+  track.className = 'voice-track';
+  const fill = document.createElement('div');
+  fill.className = 'voice-fill';
+  track.appendChild(fill);
+  const dur = document.createElement('span');
+  dur.className = 'voice-dur';
+  dur.textContent = '0:00';
+  row.appendChild(playBtn);
+  row.appendChild(track);
+  row.appendChild(dur);
+  el.appendChild(row);
+  const meta = document.createElement('span');
+  meta.className = 'meta';
+  const when = at ? new Date(at) : new Date();
+  meta.textContent = `${from} • sesli mesaj • ${when.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })}`;
+  el.appendChild(meta);
+  document.getElementById('messages').appendChild(el);
+  scrollMessages();
+
+  const audio = new Audio(url);
+  audio.preload = 'metadata';
+  const fmt = (s) => {
+    if (!isFinite(s)) return '0:00';
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${m}:${String(sec).padStart(2, '0')}`;
+  };
+  audio.addEventListener('loadedmetadata', () => { dur.textContent = fmt(audio.duration); });
+  audio.addEventListener('timeupdate', () => {
+    if (audio.duration) fill.style.width = `${(audio.currentTime / audio.duration) * 100}%`;
+    dur.textContent = fmt(audio.currentTime);
+  });
+  audio.addEventListener('ended', () => {
+    playBtn.textContent = '▶';
+    fill.style.width = '0%';
+    if (currentVoiceAudio === audio) currentVoiceAudio = null;
+  });
+  playBtn.addEventListener('click', () => {
+    if (currentVoiceAudio && currentVoiceAudio !== audio) { currentVoiceAudio.pause(); }
+    if (audio.paused) {
+      currentVoiceAudio = audio;
+      audio.play().catch(() => { playBtn.textContent = '▶'; });
+      playBtn.textContent = '⏸';
+    } else {
+      audio.pause();
+      playBtn.textContent = '▶';
+    }
+  });
+  // Diğer ses çalarken bu duraklatılsın diye takip edilir.
+  audio.addEventListener('pause', () => { if (playBtn.textContent === '⏸') playBtn.textContent = '▶'; });
+}
+let currentVoiceAudio = null;
 function addSystem(text) {
   const el = document.createElement('div');
   el.className = 'msg system';
@@ -439,6 +559,10 @@ function addSystem(text) {
 function scrollMessages() {
   const box = document.getElementById('messages');
   box.scrollTop = box.scrollHeight;
+}
+// Klavye açılınca giriş alanı görünür kalsın, son mesaj görünsün.
+if (window.visualViewport) {
+  window.visualViewport.addEventListener('resize', () => scrollMessages());
 }
 
 // ---- Emoji ----
@@ -466,16 +590,128 @@ document.getElementById('photoInput').addEventListener('change', async (e) => {
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || 'Yükleme başarısız.');
     socket.emit('photo', { url: data.url });
-    addPhoto(data.url, 'me', 'Sen');
+    addPhoto(data.url, 'me', myNickname);
   } catch (err) {
     alert('Fotoğraf gönderilemedi: ' + err.message);
   }
 });
 
-// ---- Yeni kişi / ayrıl / şikayet / engelle ----
+// ---- Sesli mesaj ----
+// Dokun-başlat / dokun-bitir (mobilde basılı tutmadan daha güvenilir).
+// En fazla 60 sn, 5 MB. İzin yoksa / desteklenmiyorsa buton gizlenir.
+const btnMic = document.getElementById('btnMic');
+const recBar = document.getElementById('recBar');
+const recTimeEl = document.getElementById('recTime');
+const VOICE_MAX_SEC = 60;
+let mediaRecorder = null;
+let recChunks = [];
+let recStream = null;
+let recStartTs = 0;
+let recTimer = null;
+let recording = false;
+if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+  if (btnMic) btnMic.style.display = 'none';
+}
+function fmtRec(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return `${m}:${String(sec).padStart(2, '0')}`;
+}
+function stopRecTracks() {
+  if (recStream) { recStream.getTracks().forEach((t) => t.stop()); recStream = null; }
+}
+function showRecBar(show) {
+  if (recBar) recBar.classList.toggle('hidden', !show);
+  if (btnMic) btnMic.classList.toggle('recording', show);
+}
+async function startRecording() {
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (_) {
+    alert('Mikrofon izni verilmedi, sesli mesaj gönderemezsin.');
+    return;
+  }
+  const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', ''].find((m) => {
+    try { return !m || MediaRecorder.isTypeSupported(m); } catch (_) { return false; }
+  });
+  try {
+    mediaRecorder = mime ? new MediaRecorder(recStream, { mimeType: mime }) : new MediaRecorder(recStream);
+  } catch (_) {
+    alert('Bu tarayıcıda ses kaydı desteklenmiyor.');
+    stopRecTracks();
+    return;
+  }
+  recChunks = [];
+  mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+  mediaRecorder.onstop = () => { stopRecTracks(); };
+  mediaRecorder.start();
+  recording = true;
+  recStartTs = Date.now();
+  if (recTimeEl) recTimeEl.textContent = '0:00';
+  showRecBar(true);
+  clearInterval(recTimer);
+  recTimer = setInterval(() => {
+    const sec = (Date.now() - recStartTs) / 1000;
+    if (recTimeEl) recTimeEl.textContent = fmtRec(sec);
+    if (sec >= VOICE_MAX_SEC) stopRecording(true);
+  }, 250);
+}
+function stopRecording(send) {
+  if (!recording || !mediaRecorder) return;
+  recording = false;
+  clearInterval(recTimer);
+  showRecBar(false);
+  const rec = mediaRecorder;
+  mediaRecorder = null;
+  const chunks = recChunks;
+  recChunks = [];
+  const mimeType = rec.mimeType || 'audio/webm';
+  rec.onstop = async () => {
+    stopRecTracks();
+    if (!send) return;
+    const blob = new Blob(chunks, { type: mimeType });
+    if (!blob.size) return;
+    if (blob.size > 5 * 1024 * 1024) { alert('Sesli mesaj 5 MB\'den küçük olmalı.'); return; }
+    const ext = mimeType.includes('mp4') ? 'mp4' : mimeType.includes('mpeg') ? 'mp3' : 'webm';
+    const fd = new FormData();
+    fd.append('audio', blob, `ses.${ext}`);
+    try {
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || 'Yükleme başarısız.');
+      socket.emit('voice', { url: data.url });
+      addVoice(data.url, 'me', myNickname);
+    } catch (err) {
+      alert('Sesli mesaj gönderilemedi: ' + err.message);
+    }
+  };
+  try { rec.stop(); } catch (_) { stopRecTracks(); }
+}
+if (btnMic) btnMic.addEventListener('click', () => {
+  if (recording) stopRecording(true);
+  else startRecording();
+});
+document.getElementById('btnRecCancel').addEventListener('click', () => stopRecording(false));
+document.getElementById('btnRecSend').addEventListener('click', () => stopRecording(true));
+
+// ---- Sohbet menüsü (⋯): Yeni Kişi / Şikayet / Engelle / Ayrıl ----
+// Tek dokunuş: onay sorusu yok, seçim anında işler.
+const chatMenu = document.getElementById('chatMenu');
+function closeChatMenu() { if (chatMenu) chatMenu.classList.add('hidden'); }
+document.getElementById('btnChatMenu').addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (chatMenu) chatMenu.classList.toggle('hidden');
+});
+document.addEventListener('click', (e) => {
+  if (chatMenu && !chatMenu.classList.contains('hidden') && !chatMenu.contains(e.target)) closeChatMenu();
+});
+if (chatMenu) chatMenu.querySelectorAll('button').forEach((b) => b.addEventListener('click', closeChatMenu));
+
 document.getElementById('btnNext').addEventListener('click', () => {
-  if (!confirm('Bu sohbeti bitirip yeni biriyle mi eşleşmek istiyorsun?')) return;
   clearRoom();
+  // Yeni sohbet = yeni rumuz: önce yenile, sunucudaki profili güncelle.
+  newNicknameForEntry();
+  socket.emit('join', { nickname: myNickname, mode: selectedMode, interests: [], ageConfirmed: true, termsAccepted: true });
   socket.emit('next');
   startSearching();
 });
@@ -494,7 +730,6 @@ document.getElementById('btnSendReport').addEventListener('click', () => {
   socket.emit('report', { reason });
 });
 document.getElementById('btnBlock').addEventListener('click', () => {
-  if (!confirm(`${partnerNickname} engellensin mi? Bu oturumda bir daha eşleşmeyeceksiniz.`)) return;
   clearRoom();
   socket.emit('block');
 });
