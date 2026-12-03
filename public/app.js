@@ -151,15 +151,6 @@ function nicknameAnimal(nick) {
   ).join('');
   document.body.prepend(div);
 })();
-// Lobide dönen örnek rumuzlar.
-(function rotateSampleNicks() {
-  const el = document.getElementById('sampleNicks');
-  if (!el) return;
-  const tick = () => { el.textContent = `Örn: ${randomNickname()} • ${randomNickname()} • ${randomNickname()}`; };
-  tick();
-  setInterval(tick, 4000);
-})();
-
 let selectedMode = 'dertlesmek';
 let myNickname = '';
 let partnerNickname = '';
@@ -234,6 +225,15 @@ function show(name) {
   document.body.classList.toggle('chat-active', name === 'chat');
   window.scrollTo(0, 0);
 }
+
+// ---- Alt yazılar (footer): varsayılan kapalı, "Hakkında / Yasal"a dokununca açılır ----
+document.getElementById('footerToggle').addEventListener('click', () => {
+  const body = document.getElementById('footerBody');
+  const btn = document.getElementById('footerToggle');
+  const open = body.classList.toggle('hidden') === false;
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? 'Hakkında / Yasal ▴' : 'Hakkında / Yasal ▾';
+});
 
 // ---- 18+ kapısı ----
 // Doğum tarihi sorulmaz ve toplanmaz. Yaş yalnızca "18 yaşından büyüğüm"
@@ -444,17 +444,36 @@ socket.on('search-cancelled', () => {});
 
 // ---- Mesaj gönderme ----
 const msgInput = document.getElementById('msgInput');
+// Yazma alanı çok satır yazınca otomatik büyüsün (en fazla CSS'teki 150 px).
+function autoGrowInput() {
+  msgInput.style.height = 'auto';
+  msgInput.style.height = Math.min(msgInput.scrollHeight, 150) + 'px';
+}
 function sendMessage() {
   const text = msgInput.value.trim();
   if (!text) return;
   socket.emit('message', { text });
   addMessage(text, 'me', myNickname);
   msgInput.value = '';
+  autoGrowInput();
+  updateSendBtn();
   socket.emit('stop-typing');
 }
 document.getElementById('btnSend').addEventListener('click', sendMessage);
-msgInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendMessage(); });
+// Gönder butonu: yazı yokken "＋", yazı varken pembe "➤" olur.
+function updateSendBtn() {
+  const b = document.getElementById('btnSend');
+  if (!b) return;
+  const has = msgInput.value.trim().length > 0;
+  b.classList.toggle('has-text', has);
+  b.textContent = has ? '➤' : '＋';
+}
+updateSendBtn();
+// Enter = gönder, Shift+Enter = alt satır.
+msgInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
 msgInput.addEventListener('input', () => {
+  autoGrowInput();
+  updateSendBtn();
   socket.emit('typing');
   clearTimeout(typingTimer);
   typingTimer = setTimeout(() => socket.emit('stop-typing'), 2000);
@@ -570,13 +589,14 @@ const emojiPanel = document.getElementById('emojiPanel');
 EMOJIS.forEach((e) => {
   const b = document.createElement('button');
   b.type = 'button'; b.textContent = e;
-  b.addEventListener('click', () => { msgInput.value += e; msgInput.focus(); });
+  b.addEventListener('click', () => { msgInput.value += e; autoGrowInput(); updateSendBtn(); msgInput.focus(); });
   emojiPanel.appendChild(b);
 });
 document.getElementById('btnEmoji').addEventListener('click', () => emojiPanel.classList.toggle('hidden'));
 
 // ---- Fotoğraf ----
 document.getElementById('btnPhoto').addEventListener('click', () => document.getElementById('photoInput').click());
+document.getElementById('btnGallery').addEventListener('click', () => document.getElementById('photoInput').click());
 document.getElementById('photoInput').addEventListener('change', async (e) => {
   const file = e.target.files[0];
   e.target.value = '';
@@ -644,7 +664,7 @@ async function startRecording() {
   recChunks = [];
   mediaRecorder.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
   mediaRecorder.onstop = () => { stopRecTracks(); };
-  mediaRecorder.start();
+  mediaRecorder.start(250);
   recording = true;
   recStartTs = Date.now();
   if (recTimeEl) recTimeEl.textContent = '0:00';
@@ -663,14 +683,19 @@ function stopRecording(send) {
   showRecBar(false);
   const rec = mediaRecorder;
   mediaRecorder = null;
-  const chunks = recChunks;
-  recChunks = [];
+  // DİKKAT: recChunks'i burada sıfırlama! stop() tetiklediğinde son
+  // dataavailable parçası ondataavailable ile AYNI diziye eklenir
+  // (Safari/iOS'ta parça genelde sadece stop anında gelir). Diziyi
+  // onstop içinde, blob oluşturulduktan SONRA temizle.
   const mimeType = rec.mimeType || 'audio/webm';
   rec.onstop = async () => {
     stopRecTracks();
-    if (!send) return;
+    if (!send) { recChunks = []; return; }
+    // Son dataavailable parçası artık bu dizide.
+    const chunks = recChunks;
+    recChunks = [];
     const blob = new Blob(chunks, { type: mimeType });
-    if (!blob.size) return;
+    if (!blob.size) { alert('Ses kaydedilemedi, tekrar dene.'); return; }
     if (blob.size > 5 * 1024 * 1024) { alert('Sesli mesaj 5 MB\'den küçük olmalı.'); return; }
     const ext = mimeType.includes('mp4') ? 'mp4' : mimeType.includes('mpeg') ? 'mp3' : 'webm';
     const fd = new FormData();

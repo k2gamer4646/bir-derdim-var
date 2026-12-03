@@ -84,15 +84,25 @@ input[type=text]:focus,input[type=date]:focus,select:focus{border-color:var(--pi
 .typing{color:var(--pink2);font-size:13px;padding:4px 16px;flex:none}
 .emoji-panel{background:var(--card);border-top:1px solid var(--border);padding:10px 12px;display:flex;flex-wrap:wrap;gap:6px;flex:none}
 .emoji-panel button{background:transparent;border:none;font-size:22px;cursor:pointer;padding:4px}
-.composer{display:flex;gap:8px;align-items:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--border);flex:none}
-.composer input{flex:1;border-radius:999px}
-.composer .btn.primary{border-radius:999px}
+/* ---- Instagram tarzı yazma çubuğu: tek koyu hap, solda kamera, sağda ikonlar ---- */
+.composer{padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);flex:none}
+.composer-pill{display:flex;gap:4px;align-items:center;width:100%;background:#26262c;border:1px solid #3a3a41;border-radius:999px;padding:6px 8px}
+.composer-pill textarea{flex:1;min-width:0;border:none;background:transparent}
+.composer-cam{width:44px;height:44px;flex:none;border-radius:50%;background:#f3ead8;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center}
+.composer-ico{width:40px;height:40px;flex:none;border-radius:50%;background:transparent;font-size:21px;padding:0;color:#e8e8ee}
+.composer-ico:hover{background:rgba(255,255,255,.08)}
+.composer-ico.recording{background:#c81e3a;color:#fff;animation:recpulse 1.2s ease-in-out infinite}
+.composer-send{width:44px;height:44px;flex:none;border-radius:50%;background:#3a3a41;color:#fff;font-size:20px;padding:0;display:flex;align-items:center;justify-content:center}
+.composer-send.has-text{background:var(--pink)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:16px;z-index:10}
 .modal-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;width:100%;max-width:420px}
 .modal-actions{display:flex;gap:8px;margin-top:14px}
 .modal-actions .btn{flex:1}
-.footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:16px 2px 20px;flex:none}
-.footer a{color:var(--pink-soft)}
+/* ---- Alt yazılar: çok küçük, soluk, varsayılan kapalı (Hakkında / Yasal) ---- */
+.footer{display:block;color:#6d6d78;font-size:11px;padding:8px 2px 14px;flex:none}
+.footer a{color:#8a8a96}
+.footer-toggle{display:block;margin:0 auto;background:transparent;border:none;color:#6d6d78;font-size:11.5px;font-weight:600;padding:6px 10px;cursor:pointer}
+.footer-body{display:flex;flex-direction:column;gap:4px;line-height:1.45;margin-top:6px;text-align:center}
 .footer .footer-links{width:100%}
 .legal h1{font-size:26px}
 .legal h2{font-size:18px;margin:22px 0 6px}
@@ -115,12 +125,11 @@ input[type=text]:focus,input[type=date]:focus,select:focus{border-color:var(--pi
 .bg-art svg{width:100%;height:auto;display:block}
 
 /* ---- Lobi: minimalist ama ilgi çekici ---- */
-.lobby-hero{text-align:center;padding:26px 10px 4px}
+.lobby-hero{text-align:center;padding:38px 10px 10px}
 .lobby-hero h1{font-size:40px;margin:0;letter-spacing:-.5px}
 .lobby-hero h1 span{color:var(--pink)}
 .slogan{color:var(--pink-soft);font-size:17px;margin:10px 0 4px;font-weight:600}
-.sample-nicks{color:var(--muted);font-size:13px;margin:6px 0 0;min-height:18px}
-.lobby-card{margin-top:16px}
+.lobby-card{margin-top:22px}
 .nick-hero{display:flex;gap:16px;align-items:center;background:#2a121f;border:1px solid #5a2340;border-radius:16px;padding:16px}
 .nick-art{width:76px;height:76px;flex:none;color:var(--pink);animation:floaty 4s ease-in-out infinite}
 .nick-art svg{width:100%;height:100%}
@@ -140,11 +149,12 @@ input[type=text]:focus,input[type=date]:focus,select:focus{border-color:var(--pi
 /* ---- Sohbet başlığı: mod satırı sarsın ---- */
 .partner-sub{white-space:normal;line-height:1.4}
 
-/* ---- Daha kolay sohbet: büyük yazma alanı + büyük Gönder ---- */
-.composer input{font-size:17px;padding:14px 18px;min-height:52px}
-.composer .btn.primary{padding:14px 22px;font-size:16px;min-height:52px}
-.btn.icon-btn{width:52px;height:52px;padding:0;font-size:20px;border-radius:50%;flex:none}
-.btn.icon-btn.recording{background:#c81e3a;color:#fff;animation:recpulse 1.2s ease-in-out infinite}
+/* ---- Daha kolay sohbet: geniş + uzun yazma alanı + büyük Gönder ---- */
+/* Giriş alanı en az 60 px yüksekliğinde, çok satır yazınca otomatik büyür
+   (en fazla ~150 px, sonra kendi içinde kayar). */
+.composer textarea{font-family:inherit;font-size:17px;line-height:1.45;padding:14px 10px;min-height:60px;max-height:150px;resize:none;overflow-y:auto;background:transparent;border:none;color:var(--text);outline:none}
+.composer textarea:focus{border-color:transparent}
+.composer textarea::placeholder{color:var(--muted)}
 @keyframes recpulse{0%,100%{box-shadow:0 0 0 0 rgba(200,30,58,.5)}50%{box-shadow:0 0 0 8px rgba(200,30,58,0)}}
 .rec-bar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#2a121f;border-top:1px solid #5a2340;font-size:14px;flex:none}
 .rec-bar .rec-dot{width:12px;height:12px;border-radius:50%;background:#ff2e3e;flex:none;animation:recpulse 1.2s ease-in-out infinite}

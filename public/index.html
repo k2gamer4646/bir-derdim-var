@@ -40,7 +40,6 @@
     <div class="lobby-hero">
       <h1>Bir <span>Derdim</span> Var</h1>
       <p class="slogan">İçini dök, kimse kim olduğunu bilmesin.</p>
-      <p class="sample-nicks" id="sampleNicks"></p>
     </div>
     <div class="card lobby-card">
       <div class="nick-hero">
@@ -61,7 +60,6 @@
 
       <p class="error hidden" id="lobbyError"></p>
       <button class="btn primary big start-big" id="btnStart">Eşleşmeye Başla →</button>
-      <p class="hint center">Kayıt yok, yaş sorulmaz. Aynı modda çevrimiçi ilk kişiyle eşleşirsin.</p>
     </div>
   </section>
 
@@ -115,12 +113,15 @@
     </div>
 
     <div class="composer">
-      <button class="btn icon-btn" id="btnMic" type="button" title="Sesli mesaj">🎤</button>
-      <button class="btn icon-btn" id="btnEmoji" type="button" title="Emoji">😊</button>
-      <button class="btn icon-btn" id="btnPhoto" type="button" title="Fotoğraf gönder">📷</button>
+      <div class="composer-pill">
+        <button class="btn composer-cam" id="btnPhoto" type="button" title="Fotoğraf gönder">📷</button>
+        <textarea id="msgInput" rows="1" maxlength="1000" placeholder="Mesaj yaz..." autocomplete="off"></textarea>
+        <button class="btn composer-ico" id="btnMic" type="button" title="Sesli mesaj">🎤</button>
+        <button class="btn composer-ico" id="btnGallery" type="button" title="Fotoğraf gönder">🖼️</button>
+        <button class="btn composer-ico" id="btnEmoji" type="button" title="Emoji">😊</button>
+        <button class="btn composer-send" id="btnSend" type="button" title="Gönder">＋</button>
+      </div>
       <input type="file" id="photoInput" accept="image/jpeg,image/png,image/webp,image/gif" hidden>
-      <input id="msgInput" type="text" maxlength="1000" placeholder="İçini dök…" autocomplete="off">
-      <button class="btn primary" id="btnSend" type="button">Gönder</button>
     </div>
   </section>
 
@@ -144,10 +145,13 @@
   </div>
 
   <footer class="footer">
-    <span>Bir Derdim Var • 18+ • Anonim • Bot yok — kimse çevrimiçi değilse sahte kişi uydurulmaz.</span>
-    <span class="footer-links"><a href="/legal/kullanim-kosullari.html">Kullanım Koşulları</a> • <a href="/legal/gizlilik-politikasi.html">Gizlilik Politikası</a> • <a href="/legal/kvkk.html">KVKK Aydınlatma Metni</a> • <a href="/legal/cerez-politikasi.html">Çerez Politikası</a> • <a href="/legal/topluluk-kurallari.html">Topluluk Kuralları</a></span>
-    <span>Şikâyet / İletişim: zottirik100746@gmail.com — sohbetteki ⚠ Şikâyet butonunu da kullanabilirsin.</span>
-    <span id="footerStats"></span>
+    <button class="footer-toggle" id="footerToggle" type="button" aria-expanded="false" aria-controls="footerBody">Hakkında / Yasal ▾</button>
+    <div class="footer-body hidden" id="footerBody">
+      <span>Bir Derdim Var • 18+ • Anonim • Bot yok — kimse çevrimiçi değilse sahte kişi uydurulmaz.</span>
+      <span class="footer-links"><a href="/legal/kullanim-kosullari.html">Kullanım Koşulları</a> • <a href="/legal/gizlilik-politikasi.html">Gizlilik Politikası</a> • <a href="/legal/kvkk.html">KVKK Aydınlatma Metni</a> • <a href="/legal/cerez-politikasi.html">Çerez Politikası</a> • <a href="/legal/topluluk-kurallari.html">Topluluk Kuralları</a></span>
+      <span>Şikâyet / İletişim: zottirik100746@gmail.com — sohbetteki ⚠ Şikâyet butonunu da kullanabilirsin.</span>
+      <span id="footerStats"></span>
+    </div>
   </footer>
 </div>
 
