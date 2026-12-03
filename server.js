@@ -55,13 +55,17 @@ function readMessages() {
   } catch { return []; }
 }
 
-// ---- Fotoğraf yükleme (MVP: yerel dosya. S3 sonraki adım — README'ye bak.) ----
-// Sadece resim, en fazla MAX_PHOTO_MB. Başka dosya / daha büyük dosya 400 JSON döner.
+// ---- Fotoğraf + sesli mesaj yükleme (MVP: yerel dosya. S3 sonraki adım.) ----
+// Resim veya ses, en fazla MAX_PHOTO_MB. Başka dosya / daha büyük dosya 400 JSON döner.
+const AUDIO_EXTS = ['.webm', '.mp4', '.m4a', '.mp3', '.ogg', '.aac'];
+const IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.gif'];
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, UPLOAD_DIR),
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    const safeExt = ['.jpg', '.jpeg', '.png', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
+    const isAudio = file.mimetype.startsWith('audio/');
+    const allowed = isAudio ? AUDIO_EXTS : IMAGE_EXTS;
+    const safeExt = allowed.includes(ext) ? ext : (isAudio ? '.webm' : '.jpg');
     cb(null, `${Date.now()}-${crypto.randomBytes(8).toString('hex')}${safeExt}`);
   },
 });
@@ -69,22 +73,26 @@ const upload = multer({
   storage,
   limits: { fileSize: MAX_PHOTO_MB * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype)) cb(null, true);
-    else cb(new Error('Sadece resim dosyası gönderilebilir.'));
+    if (/^image\/(jpeg|png|webp|gif)$/.test(file.mimetype) ||
+        /^(audio\/webm|audio\/mp4|audio\/mpeg|audio\/ogg|audio\/x-m4a|audio\/aac)$/.test(file.mimetype)) cb(null, true);
+    else cb(new Error('Sadece resim veya ses dosyası gönderilebilir.'));
   },
 });
 
-app.post('/api/upload', upload.single('photo'), (req, res) => {
-  if (!req.file) return res.status(400).json({ ok: false, error: 'Dosya alınamadı.' });
-  return res.json({ ok: true, url: `/uploads/${req.file.filename}` });
+const uploadFields = upload.fields([{ name: 'photo', maxCount: 1 }, { name: 'audio', maxCount: 1 }]);
+app.post('/api/upload', uploadFields, (req, res) => {
+  const file = (req.files && (req.files.photo?.[0] || req.files.audio?.[0])) || null;
+  if (!file) return res.status(400).json({ ok: false, error: 'Dosya alınamadı.' });
+  const kind = file.mimetype.startsWith('audio/') ? 'voice' : 'photo';
+  return res.json({ ok: true, url: `/uploads/${file.filename}`, kind });
 });
 
 // Yükleme hataları (yanlış dosya türü / boyut) 400 JSON dönsün, 500 + yığın olmasın.
 app.use('/api/upload', (err, _req, res, _next) => {
   if (err && err.code === 'LIMIT_FILE_SIZE') {
-    return res.status(400).json({ ok: false, error: `Fotoğraf en fazla ${MAX_PHOTO_MB} MB olabilir.` });
+    return res.status(400).json({ ok: false, error: `Dosya en fazla ${MAX_PHOTO_MB} MB olabilir.` });
   }
-  if (err) return res.status(400).json({ ok: false, error: err.message || 'Yükleme başarısız. Sadece resim dosyası gönderilebilir.' });
+  if (err) return res.status(400).json({ ok: false, error: err.message || 'Yükleme başarısız. Sadece resim veya ses dosyası gönderilebilir.' });
   return res.status(400).json({ ok: false, error: 'Yükleme başarısız.' });
 });
 
@@ -137,10 +145,11 @@ app.get('/api/admin/rooms', requireAdmin, (_req, res) => {
   const rooms = {};
   for (const m of readMessages()) {
     if (!m.roomId) continue;
-    const r = (rooms[m.roomId] = rooms[m.roomId] || { roomId: m.roomId, participants: [], count: 0, photos: 0, firstAt: m.at, lastAt: m.at });
+    const r = (rooms[m.roomId] = rooms[m.roomId] || { roomId: m.roomId, participants: [], count: 0, photos: 0, voices: 0, firstAt: m.at, lastAt: m.at });
     if (m.from && !r.participants.includes(m.from)) r.participants.push(m.from);
     r.count++;
     if (m.type === 'photo') r.photos++;
+    if (m.type === 'voice') r.voices++;
     if (m.at < r.firstAt) r.firstAt = m.at;
     if (m.at > r.lastAt) r.lastAt = m.at;
   }
@@ -212,10 +221,6 @@ function broadcastStats() {
   io.emit('stats', { online: users.size, searching: queue.length, activeChats: pairs.size });
 }
 
-function commonInterests(a, b) {
-  return (a || []).filter((x) => (b || []).includes(x));
-}
-
 function removeFromQueue(socketId) {
   const i = queue.indexOf(socketId);
   if (i !== -1) queue.splice(i, 1);
@@ -236,21 +241,17 @@ function endPair(socketId, reason) {
 
 function tryMatch() {
   // En uzun bekleyeni önce eşleştir. Bot yok: aday yoksa kimse eşleşmez.
+  // Mod filtre değildir: farklı mod seçenler de eşleşir, mod yalnızca
+  // sohbette gösterilen bir bilgidir. İlgi alanı seçimi yoktur.
+  // Kuyruktaki ilk uygun kişiyle eşleşilir, yoksa beklenir.
   for (let qi = 0; qi < queue.length; qi++) {
     const seekerId = queue[qi];
     const seeker = users.get(seekerId);
     if (!seeker || seeker.status !== 'searching') continue;
 
     const waitedSec = (Date.now() - seeker.searchStartedAt) / 1000;
-    // 0-20 sn: aynı mod + ortak ilgi şart. 20 sn sonrası: aynı mod yeterli.
-    // 40 sn sonrası: mod da gevşetilir, ama yine de sadece gerçek çevrimiçi kişiler.
-    const relaxed = waitedSec >= 20;
-    const veryRelaxed = waitedSec >= 40;
 
     let bestId = null;
-    let bestScore = -1;
-    let bestCommon = [];
-
     for (let cj = 0; cj < queue.length; cj++) {
       if (cj === qi) continue;
       const candId = queue[cj];
@@ -259,18 +260,8 @@ function tryMatch() {
       if (seeker.blocked.has(candId) || cand.blocked.has(seekerId)) continue;
       if ((seeker.blockedNicknames && seeker.blockedNicknames.has(cand.nickname)) ||
           (cand.blockedNicknames && cand.blockedNicknames.has(seeker.nickname))) continue;
-      if (!veryRelaxed && cand.mode !== seeker.mode) continue;
-
-      const common = commonInterests(seeker.interests, cand.interests);
-      if (!relaxed && common.length === 0) continue;
-
-      // Puan: ortak ilgi sayısı, sonra bekleme süresi.
-      const score = common.length * 10 + Math.min(30, (Date.now() - cand.searchStartedAt) / 1000);
-      if (score > bestScore) {
-        bestScore = score;
-        bestId = candId;
-        bestCommon = common;
-      }
+      bestId = candId;
+      break;
     }
 
     if (!bestId) continue;
@@ -290,7 +281,7 @@ function tryMatch() {
     partner.reconnectToken = partnerToken;
     rooms.set(roomId, {
       roomId,
-      commonInterests: bestCommon,
+      commonInterests: [],
       createdAt: Date.now(),
       timer: null,
       members: new Map([
@@ -312,7 +303,7 @@ function tryMatch() {
       partnerNickname: partner.nickname,
       partnerMode: partner.mode,
       partnerModeLabel: MODE_LABEL[partner.mode] || partner.mode,
-      commonInterests: bestCommon,
+      commonInterests: [],
       waitedSec: Math.round(waitedSec),
     };
     const payloadForPartner = {
@@ -321,14 +312,14 @@ function tryMatch() {
       partnerNickname: seeker.nickname,
       partnerMode: seeker.mode,
       partnerModeLabel: MODE_LABEL[seeker.mode] || seeker.mode,
-      commonInterests: bestCommon,
+      commonInterests: [],
       waitedSec: Math.round((Date.now() - partner.searchStartedAt) / 1000),
     };
 
     io.to(seekerId).emit('matched', payloadForSeeker);
     io.to(bestId).emit('matched', payloadForPartner);
 
-    console.log(`[eşleşme] ${seeker.nickname} <-> ${partner.nickname} | ortak: ${bestCommon.join(', ') || 'yok (gevşetildi)'}`);
+    console.log(`[eşleşme] ${seeker.nickname} (${seeker.mode}) <-> ${partner.nickname} (${partner.mode})`);
     broadcastStats();
     // Bir eşleşmeden sonra baştan tara (kuyruk değişti).
     return tryMatch();
@@ -395,7 +386,7 @@ io.on('connection', (socket) => {
       : [];
     if (nickname.length < 2) return ack && ack({ ok: false, error: 'Rumuz en az 2 karakter olmalı.' });
     if (!MODES.includes(mode)) return ack && ack({ ok: false, error: 'Bir mod seç.' });
-    if (interests.length === 0) return ack && ack({ ok: false, error: 'En az 1 ilgi alanı seç.' });
+    // İlgi alanı seçimi yoktur; interests her zaman boş gelir.
 
     u.nickname = nickname;
     u.mode = mode;
@@ -464,7 +455,7 @@ io.on('connection', (socket) => {
 
   socket.on('find-partner', (ack) => {
     const u = users.get(socket.id);
-    if (!u || !u.nickname) return ack && ack({ ok: false, error: 'Önce rumuz, mod ve ilgi alanı seç.' });
+    if (!u || !u.nickname) return ack && ack({ ok: false, error: 'Önce rumuz ve mod seç.' });
     if (!u.ageConfirmed) return ack && ack({ ok: false, error: 'Önce 18+ kapısını geçip koşulları kabul etmelisin.' });
     if (u.status === 'chatting' || u.status === 'waiting') return ack && ack({ ok: false, error: 'Zaten sohbettesin.' });
     if (u.status !== 'searching') {
@@ -521,6 +512,16 @@ io.on('connection', (socket) => {
     if (!url.startsWith('/uploads/')) return;
     if (partnerId) io.to(partnerId).emit('photo', { from: u.nickname, url, at: new Date().toISOString() });
     logMessage({ type: 'photo', roomId: u.roomId, from: u.nickname, url });
+  });
+
+  socket.on('voice', (data) => {
+    const u = users.get(socket.id);
+    if (!u || (u.status !== 'chatting' && u.status !== 'waiting')) return;
+    const partnerId = pairs.get(socket.id);
+    const url = String((data && data.url) || '');
+    if (!url.startsWith('/uploads/')) return;
+    if (partnerId) io.to(partnerId).emit('voice', { from: u.nickname, url, at: new Date().toISOString() });
+    logMessage({ type: 'voice', roomId: u.roomId, from: u.nickname, url });
   });
 
   socket.on('report', (data) => {
