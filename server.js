@@ -106,7 +106,7 @@ function stats() {
     ok: true,
     online: users.size,
     searching: queue.length,
-    activeChats: pairs.size,
+    activeChats: rooms.size,
     // Dürüstlük için: bot sayısı her zaman 0'dır.
     bots: 0,
     now: new Date().toISOString(),
@@ -159,8 +159,51 @@ app.get('/api/admin/rooms/:roomId', requireAdmin, (req, res) => {
 const users = new Map();
 // queue: socketId listesi, bekleme sırasına göre (en eski başta)
 const queue = [];
-// pairs: socketId -> partnerSocketId
+// pairs: socketId -> partnerSocketId (yalnızca iki taraf da canlıyken)
 const pairs = new Map();
+
+// ---- Sohbete devam (yenileyince sohbet bitmez) ----
+// Oda 3 dakika boyunca açık tutulur. Biri bağlantısı koparsa / sayfayı
+// yenilerse oda hemen kapanmaz; aynı oda + jetonla geri dönerse sohbet
+// kaldığı yerden devam eder. 3 dakika dolarsa oda kapanır.
+const RECONNECT_WINDOW_MS = parseInt(process.env.RECONNECT_WINDOW_MS || '180000', 10);
+// rooms: roomId -> { roomId, commonInterests, createdAt, timer, members: Map<token, member> }
+// member: { nickname, mode, interests, token, socketId|null }
+const rooms = new Map();
+function roomHistory(roomId) {
+  return readMessages().filter((m) => m.roomId === roomId).slice(-50)
+    .map((m) => ({ type: m.type, from: m.from, text: m.text || null, url: m.url || null, at: m.at }));
+}
+function cancelRoomTimer(room) {
+  if (room && room.timer) { clearTimeout(room.timer); room.timer = null; }
+}
+function livePartnerSocket(room, mySocketId) {
+  for (const m of room.members.values()) {
+    if (m.socketId && m.socketId !== mySocketId) return m.socketId;
+  }
+  return null;
+}
+function otherMember(room, token) {
+  for (const [t, m] of room.members.entries()) {
+    if (t !== token) return m;
+  }
+  return null;
+}
+// Odayı kapat: canlı üyeleri sıfırla, skipSocketId hariç diğerlerine chat-ended gönder.
+function endRoom(roomId, reason, skipSocketId) {
+  const room = rooms.get(roomId);
+  if (!room) return;
+  cancelRoomTimer(room);
+  rooms.delete(roomId);
+  for (const member of room.members.values()) {
+    const sid = member.socketId;
+    if (!sid) continue;
+    pairs.delete(sid);
+    const u = users.get(sid);
+    if (u) { u.status = 'idle'; u.partnerId = null; u.roomId = null; u.reconnectToken = null; }
+    if (sid !== skipSocketId) io.to(sid).emit('chat-ended', { reason: reason || 'ended' });
+  }
+}
 
 const MODES = ['dertlesmek', 'eglenmek', 'flort'];
 const MODE_LABEL = { dertlesmek: 'Dertleşmek', eglenmek: 'Eğlenmek', flort: 'Flört' };
@@ -184,24 +227,11 @@ function queuePosition(socketId) {
 }
 
 function endPair(socketId, reason) {
-  const partnerId = pairs.get(socketId);
-  pairs.delete(socketId);
-  if (partnerId) {
-    pairs.delete(partnerId);
-    const partner = users.get(partnerId);
-    if (partner) {
-      partner.status = 'idle';
-      partner.partnerId = null;
-      partner.roomId = null;
-      io.to(partnerId).emit('chat-ended', { reason: reason || 'ended' });
-    }
-  }
   const me = users.get(socketId);
-  if (me) {
-    me.status = 'idle';
-    me.partnerId = null;
-    me.roomId = null;
-  }
+  if (!me || !me.roomId) return;
+  // endRoom: başlatana chat-ended gönderme (istemci kendi geçişini yapar),
+  // karşı tarafa bildir. Oda ve jetonlar silinir, geri dönüş kapanır.
+  endRoom(me.roomId, reason, socketId);
 }
 
 function tryMatch() {
@@ -227,6 +257,8 @@ function tryMatch() {
       const cand = users.get(candId);
       if (!cand || cand.status !== 'searching') continue;
       if (seeker.blocked.has(candId) || cand.blocked.has(seekerId)) continue;
+      if ((seeker.blockedNicknames && seeker.blockedNicknames.has(cand.nickname)) ||
+          (cand.blockedNicknames && cand.blockedNicknames.has(seeker.nickname))) continue;
       if (!veryRelaxed && cand.mode !== seeker.mode) continue;
 
       const common = commonInterests(seeker.interests, cand.interests);
@@ -247,10 +279,25 @@ function tryMatch() {
     removeFromQueue(seekerId);
     removeFromQueue(bestId);
 
-    // Oda kimliği: şikayet kaydında kullanılır, mesaj içeriği asla kaydedilmez.
+    // Oda kimliği + kişi başı geri dönüş jetonu. Jeton yalnızca o kişiye
+    // verilir; başkasının odaya girmesini engeller. Oda 3 dk bekletilebilir.
     const roomId = `oda-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}`;
+    const seekerToken = crypto.randomBytes(16).toString('hex');
+    const partnerToken = crypto.randomBytes(16).toString('hex');
     seeker.roomId = roomId;
     partner.roomId = roomId;
+    seeker.reconnectToken = seekerToken;
+    partner.reconnectToken = partnerToken;
+    rooms.set(roomId, {
+      roomId,
+      commonInterests: bestCommon,
+      createdAt: Date.now(),
+      timer: null,
+      members: new Map([
+        [seekerToken, { nickname: seeker.nickname, mode: seeker.mode, interests: seeker.interests, token: seekerToken, socketId: seekerId }],
+        [partnerToken, { nickname: partner.nickname, mode: partner.mode, interests: partner.interests, token: partnerToken, socketId: bestId }],
+      ]),
+    });
 
     seeker.status = 'chatting';
     seeker.partnerId = bestId;
@@ -261,6 +308,7 @@ function tryMatch() {
 
     const payloadForSeeker = {
       roomId,
+      reconnectToken: seekerToken,
       partnerNickname: partner.nickname,
       partnerMode: partner.mode,
       partnerModeLabel: MODE_LABEL[partner.mode] || partner.mode,
@@ -269,6 +317,7 @@ function tryMatch() {
     };
     const payloadForPartner = {
       roomId,
+      reconnectToken: partnerToken,
       partnerNickname: seeker.nickname,
       partnerMode: seeker.mode,
       partnerModeLabel: MODE_LABEL[seeker.mode] || seeker.mode,
@@ -316,8 +365,10 @@ io.on('connection', (socket) => {
     status: 'idle',
     partnerId: null,
     roomId: null,
+    reconnectToken: null,
     ageConfirmed: false,
     blocked: new Set(),
+    blockedNicknames: new Set(),
     joinedAt: Date.now(),
     searchStartedAt: null,
     lastMessageAt: 0,
@@ -326,9 +377,10 @@ io.on('connection', (socket) => {
 
   socket.emit('stats', { online: users.size, searching: queue.length, activeChats: pairs.size });
 
-  // Profil: rumuz + mod + ilgi alanları. Yaş/şehir/cinsiyet istenmez.
+  // Profil: otomatik verilen hayvan rumuzu + mod + ilgi alanları.
+  // Yaş/şehir/cinsiyet istenmez, doğum tarihi sorulmaz.
   // 18+ kapısı ve koşullar onayı istemcide alınır; sunucu sohbete girmeden
-  // önce bu onayı (yalnızca evet/hayır bilgisi, doğum tarihi değil) ister.
+  // önce bu onayı (yalnızca evet/hayır bilgisi) ister.
   socket.on('join', (data, ack) => {
     const u = users.get(socket.id);
     if (!u) return;
@@ -336,7 +388,7 @@ io.on('connection', (socket) => {
       return ack && ack({ ok: false, error: 'Önce 18+ kapısını geçip Kullanım Koşulları ve KVKK metnini kabul etmelisin.' });
     }
     u.ageConfirmed = true;
-    const nickname = String((data && data.nickname) || '').trim().slice(0, 20);
+    const nickname = String((data && data.nickname) || '').trim().slice(0, 30);
     const mode = String((data && data.mode) || '');
     const interests = Array.isArray(data && data.interests)
       ? data.interests.map((x) => String(x).trim()).filter(Boolean).slice(0, 5)
@@ -352,11 +404,69 @@ io.on('connection', (socket) => {
     broadcastStats();
   });
 
+  // Sohbete geri dönüş (sayfa yenileme / bağlantı kopması).
+  // Oda + jeton 3 dk geçerlidir; süre dolduysa veya oda bilinçli
+  // bitirildiyse geri dönüş reddedilir.
+  socket.on('rejoin', (data, ack) => {
+    const roomId = String((data && data.roomId) || '');
+    const token = String((data && data.token) || '');
+    if (!data || data.ageConfirmed !== true || data.termsAccepted !== true) {
+      return ack && ack({ ok: false, error: 'Önce 18+ kapısını geçip koşulları kabul etmelisin.' });
+    }
+    const room = rooms.get(roomId);
+    if (!room) return ack && ack({ ok: false, error: 'Sohbet sona erdi.' });
+    const member = room.members.get(token);
+    if (!member) return ack && ack({ ok: false, error: 'Sohbet sona erdi.' });
+    if (member.socketId) return ack && ack({ ok: false, error: 'Bu sohbet zaten açık.' });
+    const nickname = String((data && data.nickname) || '').trim().slice(0, 30);
+    if (nickname !== member.nickname) return ack && ack({ ok: false, error: 'Rumuz eşleşmiyor.' });
+    const u = users.get(socket.id);
+    if (!u) return ack && ack({ ok: false, error: 'Bağlantı kurulamadı.' });
+
+    const other = otherMember(room, token);
+    u.ageConfirmed = true;
+    u.nickname = nickname;
+    u.mode = member.mode;
+    u.interests = member.interests;
+    u.roomId = roomId;
+    u.reconnectToken = token;
+    u.status = 'chatting';
+    u.searchStartedAt = null;
+    member.socketId = socket.id;
+    cancelRoomTimer(room);
+
+    const partnerSid = livePartnerSocket(room, socket.id);
+    if (partnerSid) {
+      const p = users.get(partnerSid);
+      if (p) { p.status = 'chatting'; p.partnerId = socket.id; }
+      u.partnerId = partnerSid;
+      pairs.set(socket.id, partnerSid);
+      pairs.set(partnerSid, socket.id);
+    } else {
+      u.partnerId = null;
+    }
+
+    const history = roomHistory(roomId);
+    ack && ack({ ok: true });
+    socket.emit('rejoined', {
+      roomId,
+      reconnectToken: token,
+      partnerNickname: other ? other.nickname : '',
+      partnerMode: other ? other.mode : null,
+      partnerModeLabel: other ? (MODE_LABEL[other.mode] || other.mode) : '',
+      commonInterests: room.commonInterests || [],
+      history,
+    });
+    if (partnerSid) io.to(partnerSid).emit('partner-rejoined', { nickname });
+    console.log(`[geri döndü] ${nickname} odaya ${roomId} geri döndü`);
+    broadcastStats();
+  });
+
   socket.on('find-partner', (ack) => {
     const u = users.get(socket.id);
     if (!u || !u.nickname) return ack && ack({ ok: false, error: 'Önce rumuz, mod ve ilgi alanı seç.' });
     if (!u.ageConfirmed) return ack && ack({ ok: false, error: 'Önce 18+ kapısını geçip koşulları kabul etmelisin.' });
-    if (u.status === 'chatting') return ack && ack({ ok: false, error: 'Zaten sohbettesin.' });
+    if (u.status === 'chatting' || u.status === 'waiting') return ack && ack({ ok: false, error: 'Zaten sohbettesin.' });
     if (u.status !== 'searching') {
       u.status = 'searching';
       u.searchStartedAt = Date.now();
@@ -378,9 +488,8 @@ io.on('connection', (socket) => {
 
   socket.on('message', (data) => {
     const u = users.get(socket.id);
-    if (!u || u.status !== 'chatting') return;
+    if (!u || (u.status !== 'chatting' && u.status !== 'waiting')) return;
     const partnerId = pairs.get(socket.id);
-    if (!partnerId) return;
     const text = String((data && data.text) || '').trim().slice(0, 1000);
     if (!text) return;
     // Basit spam koruması: 500 ms'de bir mesaj.
@@ -389,7 +498,9 @@ io.on('connection', (socket) => {
     u.lastMessageAt = now;
     // FİLTRESİZ: kullanıcı isteğiyle küfür filtresi yok.
     // Şikayet/engelle ve 18+ kapısı bunun yerine kullanılır.
-    io.to(partnerId).emit('message', { from: u.nickname, text, at: new Date().toISOString() });
+    // Karşı taraf geçici kopmuşsa mesaj yine kaydedilir; geri dönünce
+    // geçmişten görür.
+    if (partnerId) io.to(partnerId).emit('message', { from: u.nickname, text, at: new Date().toISOString() });
     logMessage({ type: 'text', roomId: u.roomId, from: u.nickname, text });
   });
 
@@ -404,12 +515,11 @@ io.on('connection', (socket) => {
 
   socket.on('photo', (data) => {
     const u = users.get(socket.id);
-    if (!u || u.status !== 'chatting') return;
+    if (!u || (u.status !== 'chatting' && u.status !== 'waiting')) return;
     const partnerId = pairs.get(socket.id);
-    if (!partnerId) return;
     const url = String((data && data.url) || '');
     if (!url.startsWith('/uploads/')) return;
-    io.to(partnerId).emit('photo', { from: u.nickname, url, at: new Date().toISOString() });
+    if (partnerId) io.to(partnerId).emit('photo', { from: u.nickname, url, at: new Date().toISOString() });
     logMessage({ type: 'photo', roomId: u.roomId, from: u.nickname, url });
   });
 
@@ -427,8 +537,9 @@ io.on('connection', (socket) => {
       // Mesaj içeriği asla kaydedilmez.
     });
     console.log(`[şikayet] ${u.nickname} -> ${partner ? partner.nickname : '?' } : ${data?.reason}`);
-    // Şikayet edince sohbet biter, karşı taraf bilgilendirilir.
-    if (partnerId) endPair(socket.id, 'reported');
+    // Şikayet edince sohbet biter, karşı taraf (canlıysa) bilgilendirilir.
+    // Karşı taraf geçici kopmuşsa da oda kapanır, geri dönüş olmaz.
+    if (u.roomId) endPair(socket.id, 'reported');
     socket.emit('reported', { ok: true });
     broadcastStats();
   });
@@ -437,8 +548,22 @@ io.on('connection', (socket) => {
     const u = users.get(socket.id);
     if (!u) return;
     const partnerId = pairs.get(socket.id);
+    // Geri dönüşte soket kimliği değişir; engel rumuzla da saklanır.
+    const partner = partnerId ? users.get(partnerId) : null;
     if (partnerId) u.blocked.add(partnerId);
-    if (partnerId) endPair(socket.id, 'blocked');
+    let partnerNickname = partner && partner.nickname ? partner.nickname : null;
+    if (!partnerNickname && u.roomId) {
+      const room = rooms.get(u.roomId);
+      if (room) {
+        const other = otherMember(room, u.reconnectToken);
+        if (other) partnerNickname = other.nickname;
+      }
+    }
+    if (partnerNickname) {
+      if (!u.blockedNicknames) u.blockedNicknames = new Set();
+      u.blockedNicknames.add(partnerNickname);
+    }
+    if (u.roomId) endPair(socket.id, 'blocked');
     socket.emit('blocked', { ok: true });
     broadcastStats();
   });
@@ -446,7 +571,7 @@ io.on('connection', (socket) => {
   socket.on('next', () => {
     const u = users.get(socket.id);
     if (!u) return;
-    if (u.status === 'chatting') endPair(socket.id, 'next');
+    if (u.roomId) endPair(socket.id, 'next');
     removeFromQueue(socket.id);
     u.status = 'searching';
     u.searchStartedAt = Date.now();
@@ -462,8 +587,57 @@ io.on('connection', (socket) => {
 
   socket.on('disconnect', () => {
     const u = users.get(socket.id);
-    if (u && u.status === 'chatting') endPair(socket.id, 'disconnected');
-    removeFromQueue(socket.id);
+    if (!u) return;
+    if (u.status === 'searching') {
+      removeFromQueue(socket.id);
+      users.delete(socket.id);
+      console.log(`[ayrıldı] ${socket.id}`);
+      broadcastStats();
+      return;
+    }
+    if ((u.status === 'chatting' || u.status === 'waiting') && u.roomId) {
+      const roomId = u.roomId;
+      const room = rooms.get(roomId);
+      if (!room) {
+        users.delete(socket.id);
+        broadcastStats();
+        return;
+      }
+      // Odayı hemen kapatma: üye "yok" işaretlenir, oda 3 dk bekletilir.
+      const member = room.members.get(u.reconnectToken);
+      if (member) member.socketId = null;
+      pairs.delete(socket.id);
+      const partnerSid = livePartnerSocket(room, socket.id);
+      if (partnerSid) {
+        pairs.delete(partnerSid);
+        const p = users.get(partnerSid);
+        if (p) { p.status = 'waiting'; p.partnerId = null; }
+        io.to(partnerSid).emit('partner-away', {
+          nickname: u.nickname,
+          secondsLeft: Math.round(RECONNECT_WINDOW_MS / 1000),
+        });
+      }
+      users.delete(socket.id);
+      console.log(`[beklemede] ${u.nickname} koptu, oda ${roomId} 3 dk bekleniyor`);
+      cancelRoomTimer(room);
+      room.timer = setTimeout(() => {
+        const r = rooms.get(roomId);
+        if (!r) return;
+        for (const m of r.members.values()) {
+          if (m.socketId) {
+            pairs.delete(m.socketId);
+            const pu = users.get(m.socketId);
+            if (pu) { pu.status = 'idle'; pu.partnerId = null; pu.roomId = null; pu.reconnectToken = null; }
+            io.to(m.socketId).emit('chat-ended', { reason: 'disconnected' });
+          }
+        }
+        rooms.delete(roomId);
+        broadcastStats();
+      }, RECONNECT_WINDOW_MS);
+      if (room.timer.unref) room.timer.unref();
+      broadcastStats();
+      return;
+    }
     users.delete(socket.id);
     console.log(`[ayrıldı] ${socket.id}`);
     broadcastStats();

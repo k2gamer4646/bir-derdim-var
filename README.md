@@ -13,17 +13,26 @@ Türkiye için gerçek, anonim, rastgele yazılı sohbet uygulaması. **18+, kay
 
 ## Ne yapıyor?
 
-- **18+ kapısı (gerçek):** Doğum tarihi girilir (18'den küçükse giriş yok) ve 3 onay kutusu istenir: "18 yaşından büyüğüm", "Kullanım Koşulları ve Gizlilik Politikası'nı okudum ve kabul ediyorum", "KVKK metnini okudum". Doğum tarihi sunucuya gönderilmez, yalnızca tarayıcıda kontrol edilir; onay yalnızca oturum depolamasında tutulur. Onay olmadan sunucu sohbete almaz (`join` reddedilir).
-- **Anonim rumuz:** Kayıt yok. Rumuz yazılır veya 🎲 ile rastgele seçilir. Gerçek ad, TC, adres, telefon istenmez.
+- **18+ kapısı (gerçek):** Doğum tarihi sorulmaz ve toplanmaz. 3 onay kutusu istenir: "18 yaşından büyüğüm", "Kullanım Koşulları ve Gizlilik Politikası'nı okudum ve kabul ediyorum", "KVKK metnini okudum". Yaş yalnızca beyanla onaylanır; onay yalnızca oturum depolamasında tutulur. Onay olmadan sunucu sohbete almaz (`join` reddedilir).
+- **Otomatik hayvan rumuzu:** Kayıt yok. Rumuz yazılmaz ve değiştirilemez — sisteme girene otomatik rastgele bir hayvan rumuzu verilir: Sıfat/Rol + Hayvan (ör. "Zottirik Kurt", "Korkak Aslan", "Sikik Yılan", "Türkücü Sivrisinek", "Solist Karga"). 100+ sıfat/rol ve 150+ hayvan arasından seçilir; her girişte yenisi verilir. Gerçek ad, TC, adres, telefon istenmez.
 - **Mod:** Dertleşmek / Eğlenmek / Flört
 - **16 ilgi alanı:** Müzik, Film, Dizi, Oyun, Kitap, Spor, Yemek, Gezi, Fotoğraf, Teknoloji, Araba, Moda, Astroloji, Kahve, Doğa, Sanat — en az 1, en fazla 5 seçim.
 - **Gerçek eşleşme:** Önce aynı mod + ortak ilgi. 20 saniyede bulunamazsa aynı mod yeterli olur, 40 saniyede mod da gevşetilir. Yine de sadece gerçekten çevrimiçi kişiler eşleşir.
 - **Sohbet:** Yazılı mesaj, emoji paneli, yazıyor göstergesi, fotoğraf gönderme (yalnızca resim, en fazla 5 MB; başka dosya 400 hatası verir).
 - **Güvenlik:** Şikayet et (sebep seçilir, `data/reports.jsonl` dosyasına zaman + sebep + oda kimliği kaydedilir; işletici, o odanın mesaj ve fotoğraf geçmişini `/admin.html` yönetici panelinden inceleyebilir, sohbet biter), Engelle (bu oturumda bir daha eşleşmez), Yeni Kişi, Ayrıl.
+- **Sohbete devam (yenileyince sohbet bitmez):** Eşleşince oda bilgisi tarayıcında saklanır. Sayfayı yeniler ya da bağlantın kısa süre koparsa sohbet hemen bitmez; oda 3 dakika bekletilir. Bu sürede geri dönersen aynı odaya, aynı kişiye, mesajlarınla birlikte dönersin. Karşı taraf “bağlantısı koptu, geri dönmesi bekleniyor” görür, sohbet bitti sanmaz.
 - **Yönetici paneli:** `/admin.html` — `ADMIN_PASSWORD` ile giriş yapılır (bkz. `.env.example`). Odalar listelenir; her odanın mesaj geçmişi ve gönderilen fotoğraflar (küçük resim / bağlantı) görüntülenir. Mesajlar `data/messages.jsonl` dosyasına (oda kimliği, zaman, gönderen rumuz, yazı veya fotoğraf bağlantısı — gerçek kimlik bilgisi yok) kaydedilir. Otomatik silme yoktur; işletici dosyayı silerek temizler. Bu işleme Gizlilik Politikası ve KVKK Aydınlatma Metni'nde resmî dille açıklanmıştır.
 - **Filtresiz:** Kullanıcının isteğiyle küfür filtresi yoktur. Bunun yerine şikayet / engelle, 18+ kapısı ve Topluluk Kuralları vardır.
-- **Canlı sayı:** Çevrimiçi, sırada bekleyen ve sohbette olan kişi sayısı herkese açık gösterilir.
+- **Canlı sayı:** Çevrimiçi, sırada bekleyen ve sohbette olan kişi sayısı herkese açık gösterilir — üst barda, lobide ve sohbet ekranında. Sayı 0 ise bile gizlenmez.
 - **Yasal sayfalar:** Her sayfanın altında ve 18+ kapısında bağlantısı var: Kullanım Koşulları, Gizlilik Politikası, KVKK Aydınlatma Metni, Çerez Politikası, Topluluk Kuralları.
+
+## Sohbete devam — nasıl çalışır?
+
+- Sayfayı yenilediğinde veya internetin kısa süre koptuğunda sohbet **hemen bitmez**.
+- Sunucu odayı **3 dakika** bekletir. Bu sürede aynı tarayıcıdan geri dönersen (18+ onayı bu tarayıcıda zaten verildiyse kapı tekrar sorulmaz) aynı odaya bağlanırsın; son 50 mesaj ve fotoğraf ekrana geri yüklenir. Karşı taraf “tekrar bağlandı” görür.
+- 3 dakika dolarsa oda kapanır ve karşı tarafa “bağlantısı koptu” bildirilir.
+- **Bilinçli bitirme hep anında biter:** Yeni Kişi, Ayrıl, Şikayet ve Engelle'de oda hemen kapanır, geri dönüş olmaz.
+- Sınır: Odalar tek sunucuda bellekte tutulur. Sunucu yeniden başlarsa açık odalar ve bekleme süreleri sıfırlanır. Kalıcı çözüm için Redis + veritabanı gerekir (sonraki adım).
 
 ## Klasörler
 
@@ -62,8 +71,8 @@ npm start
 Sonra tarayıcıda aç: **http://localhost:3000**
 
 Gerçek eşleşmeyi denemek için **iki ayrı tarayıcı / iki ayrı sekme** aç (biri gizli pencere olabilir):
-1. Her ikisinde de doğum tarihi gir (18+ olmalı) ve 3 onay kutusunu işaretle.
-2. Farklı rumuz yaz, aynı modu ve en az 1 ortak ilgi seç.
+1. Her ikisinde de 3 onay kutusunu işaretle ("18 yaşından büyüğüm" + koşullar + KVKK). Doğum tarihi sorulmaz.
+2. Her birine otomatik bir hayvan rumuzu verilir (değiştirilemez); aynı modu ve en az 1 ortak ilgi seç.
 3. Her ikisinde de "Eşleşmeye Başla"ya bas.
 4. İki kişi sohbet eder; birinde yazılan diğerinde görünür, fotoğraf gönderilebilir.
 
@@ -166,6 +175,7 @@ Bu sürüm **gerçek** ama **MVP**'dir. Bunları bilerek yayına al:
 | Fotoğraf | `public/uploads/` yerel dosya, sunucu silinirse gider; otomatik silme yok | S3 uyumlu depolama (Cloudflare R2 / AWS S3) + süreli silme |
 | Şikayet | `data/reports.jsonl` dosyası | PostgreSQL tablosu + yönetici paneli |
 | Sohbet geçmişi | Saklanır: mesaj ve fotoğraflar `data/messages.jsonl` + `public/uploads/` dosyasında, yalnızca işletici `/admin.html` panelinden moderasyon / şikâyet incelemesi için görebilir; otomatik silme yok | PostgreSQL tablosu + yönetici paneli + otomatik silme süresi |
+| Sohbete devam | Sayfa yenilemede 3 dk bekletme, oda tek sunucuda bellekte | Redis + veritabanı ile kalıcı oda ve daha uzun bekletme |
 | Kimlik doğrulama | Yok, tamamen anonim; yaş beyan esasına dayanır | Gerekirse anonim oturum jetonu |
 | Moderasyon | Şikayet + engelle + 18+ kapısı | Otomatik uygunsuz fotoğraf taraması, hız sınırı, IP bazlı kötüye kullanım koruması |
 | Mobil uygulama | Web / PWA olarak çalışır | App Store / Play için Capacitor veya Flutter |
@@ -186,4 +196,4 @@ Evet — moderasyon ve şikâyet incelemesi için. Mesajlar ve gönderilen foto�
 Sen öyle istedin ("filtresiz olsun"). Rahatsız eden kişiyi şikayet et / engelle. Yasa dışı içerik (ör. çocuk güvenliği, tehdit) için şikayet kaydı ve sunucu logları vardır.
 
 **18 yaşından küçüğüm, girebilir miyim?**
-Hayır. Site 18+ içindir, doğum tarihi 18'den küçükse giriş engellenir.
+Hayır. Site 18+ içindir; "18 yaşından büyüğüm" kutusunu işaretlemeden giriş olmaz. Yaş beyan esasına göre onaylanır, kimlik belgesi istenmez.
